@@ -8,3 +8,5 @@ webhooks:
   discord:
     - url: https://discord.com/api/webhooks/...
       msg: ""
+      # Append the notification text after msg, so phone notifications can read it (default: false)
+      withContent: false

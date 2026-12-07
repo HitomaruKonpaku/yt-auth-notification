@@ -1,6 +1,12 @@
 export interface DiscordWebhookConfig {
   url?: string;
   msg?: string;
+  /**
+   * Append the notification message after `msg` in `content`,
+   * so phone OS notifications can show and read it (they ignore embeds).
+   * @default false
+   */
+  withContent?: boolean;
 }
 
 export interface AppConfig {

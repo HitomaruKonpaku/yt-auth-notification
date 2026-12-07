@@ -36,7 +36,7 @@ export class ConfigService {
       webhooks: {
         discord: discordRaw
           .filter(w => typeof w.url === 'string' && w.url.length > 0)
-          .map(w => ({ url: w.url, msg: w.msg ?? '' })),
+          .map(w => ({ url: w.url, msg: w.msg ?? '', withContent: Boolean(w.withContent) })),
       },
     };
 

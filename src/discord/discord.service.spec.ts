@@ -92,6 +92,49 @@ describe('DiscordService', () => {
     expect(body.content).toBeUndefined();
   });
 
+  describe('withContent', () => {
+    const relay = (message: string) => service.relayNotification({
+      id: '1', message, thumbnail_url: null, sent_at: 1,
+      video_id: null, linked_comment_id: null, endpoint_url: null,
+    } as any);
+    const useWebhook = (msg: string) => configService.getConfig.mockReturnValue({
+      webhooks: { discord: [{ url: 'https://x.com', msg, withContent: true }] },
+    });
+
+    beforeEach(() => {
+      mockAxios.post.mockResolvedValue({} as any);
+    });
+
+    it('should append message after msg', async () => {
+      useWebhook('<@123>');
+      await relay('Hello');
+      const body = mockAxios.post.mock.calls[0][1] as any;
+      expect(body.content).toBe('<@123>\nHello');
+      expect(body.embeds[0].description).toBe('Hello');
+    });
+
+    it('should use message only when msg is empty', async () => {
+      useWebhook('');
+      await relay('Hello');
+      const body = mockAxios.post.mock.calls[0][1] as any;
+      expect(body.content).toBe('Hello');
+    });
+
+    it('should omit content when msg and message are empty', async () => {
+      useWebhook('');
+      await relay('');
+      const body = mockAxios.post.mock.calls[0][1] as any;
+      expect(body.content).toBeUndefined();
+    });
+
+    it('should cut content to 2000 characters', async () => {
+      useWebhook('');
+      await relay('a'.repeat(2100));
+      const body = mockAxios.post.mock.calls[0][1] as any;
+      expect(body.content.length).toBe(2000);
+    });
+  });
+
   it('should omit thumbnail when no video_id', async () => {
     mockAxios.post.mockResolvedValue({} as any);
     await service.relayNotification({

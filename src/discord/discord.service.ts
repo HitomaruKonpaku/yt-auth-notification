@@ -23,22 +23,24 @@ export class DiscordService {
   async relayNotification(notif: NotificationLike) {
     const webhooks = this.configService.getConfig().webhooks!.discord!;
     const embed = await this.buildEmbed(notif);
-    await Promise.all(webhooks.map((w) => this.limiter.schedule(() => this.sendToWebhook(w, embed, notif.id))));
+    await Promise.all(webhooks.map((w) => this.limiter.schedule(() => this.sendToWebhook(w, embed, notif))));
   }
 
   private async sendToWebhook(
     webhook: DiscordWebhookConfig,
     embed: Record<string, any>,
-    notifId: string,
+    notif: NotificationLike,
   ) {
     try {
       const body: Record<string, any> = { embeds: [embed] };
-      if (webhook.msg && webhook.msg.length > 0) {
-        body.content = webhook.msg;
+      const parts = [webhook.msg, webhook.withContent ? notif.message : undefined];
+      const content = parts.filter(Boolean).join('\n').slice(0, 2000);
+      if (content.length > 0) {
+        body.content = content;
       }
 
       await axios.post(webhook.url!, body);
-      this.logger.log(`Sent notification #${notifId} to webhook`);
+      this.logger.log(`Sent notification #${notif.id} to webhook`);
     } catch (err) {
       this.logger.warn(`Webhook failed: ${(err as Error).message}`);
     }
