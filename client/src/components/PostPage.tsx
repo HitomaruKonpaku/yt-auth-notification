@@ -28,7 +28,7 @@ const resolveUrl = (url?: string): string | undefined => {
 function PostContent({ content }: { content: PostText }) {
   const runs = content.runs ?? [{ text: content.text ?? '' }];
   return (
-    <Text size="sm" dir="auto" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+    <Text size="sm" dir="auto" ta="justify" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
       {runs.map((run, index) => {
         const url = resolveUrl(run.endpoint?.metadata?.url);
         if (!url) {
