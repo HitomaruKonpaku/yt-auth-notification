@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotificationRepo } from './notification.repo';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { IsNull, Not } from 'typeorm';
 import { Notification } from '../db/notification.entity';
 
 describe('NotificationRepo', () => {
@@ -35,6 +36,23 @@ describe('NotificationRepo', () => {
       skip: 0,
       take: 10,
     });
+  });
+
+  it('should filter by owner and post', async () => {
+    mockRepo.findAndCount.mockResolvedValue([[], 0]);
+    await repo.findAll({ limit: 1, offset: 0, channelId: 'UC1', postId: 'Ugk1' });
+    expect(mockRepo.findAndCount).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { owner_id: 'UC1', post_id: 'Ugk1' } }),
+    );
+  });
+
+  it.each([
+    [true, Not(IsNull())],
+    [false, IsNull()],
+  ])('should filter by isPost %s', async (isPost, expected) => {
+    mockRepo.findAndCount.mockResolvedValue([[], 0]);
+    await repo.findAll({ limit: 1, offset: 0, isPost });
+    expect(mockRepo.findAndCount.mock.calls[0][0].where).toEqual({ post_id: expected });
   });
 
   it('should find existing IDs in bulk', async () => {

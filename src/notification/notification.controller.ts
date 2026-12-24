@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, ParseEnumPipe, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ApiPaginatedResponse } from '../common/dto/api-paginated-response.decorator';
 import type { PaginatedResult } from '../common/pagination';
@@ -20,13 +20,18 @@ export class NotificationController {
   @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Max items to return', example: 50 })
   @ApiQuery({ name: 'offset', required: false, type: Number, description: 'Items to skip', example: 0 })
   @ApiQuery({ name: 'channel_id', required: false, type: String, description: 'Filter by owner channel ID' })
+  @ApiQuery({ name: 'post_id', required: false, type: String, description: 'Filter by community post ID' })
+  @ApiQuery({ name: 'is_post', required: false, enum: ['1', '0'], description: '1: only community posts, 0: no community posts' })
   @ApiPaginatedResponse(NotificationDto)
   async getNotifications(
     @Query('limit', new ParseNumberPipe(50)) limit: number,
     @Query('offset', new ParseNumberPipe(0)) offset: number,
     @Query('channel_id') channelId?: string,
+    @Query('post_id') postId?: string,
+    @Query('is_post', new ParseEnumPipe(['1', '0'], { optional: true })) isPostParam?: '1' | '0',
   ): Promise<PaginatedResult<NotificationDto>> {
-    const result = await this.notificationService.getNotifications(limit, offset, channelId);
+    const isPost = isPostParam === undefined ? undefined : isPostParam === '1';
+    const result = await this.notificationService.getNotifications(limit, offset, channelId, postId, isPost);
     return {
       total: result.total,
       items: result.items.map(item => enrichNotification(item)),

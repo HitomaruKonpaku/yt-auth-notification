@@ -1,4 +1,5 @@
 import '@mantine/core/styles.css';
+import '@mantine/carousel/styles.css';
 import '@mantine/notifications/styles.css';
 import './index.scss';
 
@@ -11,8 +12,10 @@ import { LoadingProvider } from './context/LoadingContext';
 import { PermissionProvider } from './context/PermissionContext';
 
 import App from './App';
+import PostPage from './components/PostPage';
 
 const root = document.getElementById('app');
+const postId = location.pathname.match(/^\/post\/([\w-]+)\/?$/)?.[1];
 if (root) {
   createRoot(root).render(
     <StrictMode>
@@ -20,7 +23,7 @@ if (root) {
         <PermissionProvider>
           <ConfigProvider>
             <DataProvider>
-              <App />
+              {postId ? <PostPage id={postId} /> : <App />}
             </DataProvider>
           </ConfigProvider>
         </PermissionProvider>

@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Post } from '@nestjs/common';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ChannelService } from '../channel/channel.service';
 import { FetchPostsRequestDto, FetchPostsResponseDto, PostDto } from './dto/post.dto';
 import { PostRepo } from './post.repo';
 import { PostService } from './post.service';
@@ -10,6 +11,7 @@ export class PostController {
   constructor(
     private readonly repo: PostRepo,
     private readonly service: PostService,
+    private readonly channelService: ChannelService,
   ) { }
 
   @Post('fetch')
@@ -33,6 +35,7 @@ export class PostController {
     if (!post) {
       throw new NotFoundException();
     }
-    return post;
+    const channel = await this.channelService.findById(post.channel_id);
+    return { ...post, channel: channel ?? undefined };
   }
 }

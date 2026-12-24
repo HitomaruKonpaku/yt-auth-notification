@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, In, Repository } from 'typeorm';
+import { FindOptionsWhere, In, IsNull, Not, Repository } from 'typeorm';
 import type { PaginatedResult, PaginationOpts } from '../common/pagination';
 import { Notification } from '../db/notification.entity';
 
@@ -11,10 +11,16 @@ export class NotificationRepo {
     private readonly repo: Repository<Notification>,
   ) { }
 
-  async findAll(opts: PaginationOpts & { channelId?: string }): Promise<PaginatedResult<Notification>> {
+  async findAll(opts: PaginationOpts & { channelId?: string; postId?: string; isPost?: boolean }): Promise<PaginatedResult<Notification>> {
     const where: FindOptionsWhere<Notification> = {};
     if (opts.channelId) {
       where.owner_id = opts.channelId;
+    }
+    if (opts.isPost !== undefined) {
+      where.post_id = opts.isPost ? Not(IsNull()) : IsNull();
+    }
+    if (opts.postId) {
+      where.post_id = opts.postId;
     }
     const [items, total] = await this.repo.findAndCount({
       where,

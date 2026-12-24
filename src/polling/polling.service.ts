@@ -35,6 +35,11 @@ export class PollingService {
       return;
     }
 
+    if (!this.configService.getConfig().polling) {
+      this.logger.warn('Polling disabled (polling: false)');
+      return;
+    }
+
     this.logger.log('Starting polling loop');
     this.poll();
   }

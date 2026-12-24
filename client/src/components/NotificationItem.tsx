@@ -13,10 +13,14 @@ interface Props {
 
 export default function NotificationItem({ item }: Props) {
   const { hovered, ref } = useHover();
-  const { useAbsoluteTime, showOwnerProfile } = useConfig();
+  const { useAbsoluteTime, showOwnerProfile, openOnYoutube } = useConfig();
   const { accounts, newNotificationIds, dismissNewNotificationId } = useData();
   const isNew = newNotificationIds.has(item.id);
   const owner = item.owner_id ? accounts.find((a) => a.id === item.owner_id) : null;
+  const postUrl = item.post_id ? `/post/${item.post_id}` : undefined;
+  const url = postUrl && !openOnYoutube ? postUrl : item._url;
+  // The menu gives the place that a click on the row does not open
+  const menuUrl = openOnYoutube ? postUrl : item._url;
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -83,15 +87,20 @@ export default function NotificationItem({ item }: Props) {
           <Menu.Item onClick={() => { navigator.clipboard.writeText(item.id); }}>
             Copy ID
           </Menu.Item>
+          {postUrl && menuUrl && (
+            <Menu.Item component="a" href={menuUrl} target="_blank" rel="noopener">
+              {openOnYoutube ? 'View post' : 'Open on YouTube'}
+            </Menu.Item>
+          )}
         </Menu.Dropdown>
       </Menu>
     </Group>
   );
 
-  if (item._url) {
+  if (url) {
     return (
       <Anchor
-        href={item._url}
+        href={url}
         target="_blank"
         rel="noopener"
         underline="never"

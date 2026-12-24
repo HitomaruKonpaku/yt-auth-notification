@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ChannelDto } from '../../channel/dto/channel.dto';
 
 export class FetchPostsRequestDto {
   @ApiProperty({ description: 'YouTube channel ID to fetch posts for' })
@@ -49,4 +50,7 @@ export class PostDto {
 
   @ApiPropertyOptional({ description: 'Post attachment (JSON)' })
   attachment?: Record<string, any>;
+
+  @ApiPropertyOptional({ description: 'Channel this post belongs to, if known', type: ChannelDto })
+  channel?: ChannelDto;
 }

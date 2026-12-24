@@ -11,6 +11,13 @@ export interface DiscordWebhookConfig {
 
 export interface AppConfig {
   /**
+   * Whether to poll YouTube for notifications.
+   * When false, the server only serves the API and web UI from the saved data.
+   * @default true
+   */
+  polling?: boolean;
+
+  /**
    * Polling interval in seconds.
    * @default 60
    */

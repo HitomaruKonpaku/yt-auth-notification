@@ -26,6 +26,16 @@ describe('NotificationController', () => {
     expect(result.items[0]._url).toBeDefined();
   });
 
+  it.each([
+    ['1' as const, true],
+    ['0' as const, false],
+    [undefined, undefined],
+  ])('GET /api/notifications should pass the filters with is_post=%s', async (param, isPost) => {
+    notificationService.getNotifications.mockResolvedValue({ total: 0, items: [] });
+    await controller.getNotifications(1, 0, 'UC1', 'Ugk1', param);
+    expect(notificationService.getNotifications).toHaveBeenCalledWith(1, 0, 'UC1', 'Ugk1', isPost);
+  });
+
   it('GET /api/notifications/latest should return newest item', async () => {
     notificationService.getNotifications.mockResolvedValue({
       total: 1, limit: 1, offset: 0,

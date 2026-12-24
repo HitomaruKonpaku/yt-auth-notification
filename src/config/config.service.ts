@@ -26,6 +26,7 @@ export class ConfigService {
     const discordRaw: DiscordWebhookConfig[] = data?.webhooks?.discord || [];
 
     this.config = {
+      polling: data.polling !== false,
       interval: Number(data.interval) || 60,
       fetchPost: Boolean(data.fetchPost) || false,
       postFetchMinAgeMs: Number(data.postFetchMinAgeMs) || 30 * 60 * 1000,

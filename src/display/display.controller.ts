@@ -13,7 +13,10 @@ export class DisplayController {
     this.indexHtml = readFileSync(join(__dirname, 'views', 'index.hbs'), 'utf8');
   }
 
-  @Get()
+  @Get([
+    '/',
+    'post/:id',
+  ])
   index(@Res() res: Response) {
     const version = process.env.VERSION || 'dev';
     const html = this.indexHtml.replace('{{VERSION}}', version);

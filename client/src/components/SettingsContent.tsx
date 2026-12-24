@@ -7,6 +7,7 @@ export default function SettingsContent() {
     useSound, toggleSound,
     useAbsoluteTime, toggleAbsoluteTime,
     showOwnerProfile, toggleOwnerProfile,
+    openOnYoutube, toggleOpenOnYoutube,
   } = useConfig();
 
   const size = useMatches({ base: 'md', xs: 'sm' });
@@ -50,6 +51,15 @@ export default function SettingsContent() {
           checked={showOwnerProfile}
           size={size}
           onChange={toggleOwnerProfile}
+        />
+      </Group>
+
+      <Group wrap="nowrap" justify="space-between">
+        <Text size="sm">Open on YouTube</Text>
+        <Switch
+          checked={openOnYoutube}
+          size={size}
+          onChange={toggleOpenOnYoutube}
         />
       </Group>
 

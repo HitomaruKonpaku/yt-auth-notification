@@ -5,6 +5,8 @@ interface Config {
   useSound: boolean;
   useAbsoluteTime: boolean;
   showOwnerProfile: boolean;
+  /** Only for items with a post. Other items always open on YouTube. */
+  openOnYoutube: boolean;
 }
 
 interface ConfigContextValue {
@@ -16,6 +18,8 @@ interface ConfigContextValue {
   toggleAbsoluteTime: () => void;
   showOwnerProfile: boolean;
   toggleOwnerProfile: () => void;
+  openOnYoutube: boolean;
+  toggleOpenOnYoutube: () => void;
 }
 
 const DEFAULT_LIMIT = 10;
@@ -29,6 +33,8 @@ const ConfigContext = createContext<ConfigContextValue>({
   toggleAbsoluteTime: () => { },
   showOwnerProfile: false,
   toggleOwnerProfile: () => { },
+  openOnYoutube: false,
+  toggleOpenOnYoutube: () => { },
 });
 
 export function readConfig(): Config {
@@ -39,6 +45,7 @@ export function readConfig(): Config {
       useSound: stored.useSound !== false,
       useAbsoluteTime: stored.useAbsoluteTime === true,
       showOwnerProfile: stored.showOwnerProfile === true,
+      openOnYoutube: stored.openOnYoutube === true,
     };
   } catch {
     return {
@@ -46,6 +53,7 @@ export function readConfig(): Config {
       useSound: true,
       useAbsoluteTime: false,
       showOwnerProfile: false,
+      openOnYoutube: false,
     };
   }
 }
@@ -90,6 +98,14 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const toggleOpenOnYoutube = () => {
+    setConfig((prev) => {
+      const next = { ...prev, openOnYoutube: !prev.openOnYoutube };
+      writeConfig({ openOnYoutube: next.openOnYoutube });
+      return next;
+    });
+  };
+
   return (
     <ConfigContext.Provider value={{
       limit: config.limit,
@@ -100,6 +116,8 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
       toggleAbsoluteTime,
       showOwnerProfile: config.showOwnerProfile,
       toggleOwnerProfile,
+      openOnYoutube: config.openOnYoutube,
+      toggleOpenOnYoutube,
     }}>
       {children}
     </ConfigContext.Provider>

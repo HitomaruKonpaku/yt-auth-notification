@@ -8,10 +8,10 @@ import {
   type NotificationItem,
 } from './api';
 import AppFooter from './components/AppFooter';
-import AppHeader from './components/AppHeader';
+import AppHeader, { type DrawerName } from './components/AppHeader';
 import NotificationList from './components/NotificationList';
 import { readConfig, useConfig } from './context/ConfigContext';
-import { useData } from './context/DataContext';
+import { readFilter, useData } from './context/DataContext';
 import { HotkeyProvider, type HotkeyActions } from './context/HotkeyContext';
 import { useLoading } from './context/LoadingContext';
 import { usePermission } from './context/PermissionContext';
@@ -21,19 +21,24 @@ import { theme } from './theme';
 
 const DEFAULT_LIMIT = 10;
 
-function readUrl(): { channelId: string | null; limit: number; offset: number } {
+function readUrl(): { channelId: string | null; isPost?: boolean; limit: number; offset: number } {
   const params = new URLSearchParams(location.search);
   const storedLimit = readConfig().limit;
+  const isPost = params.get('is_post');
   return {
     channelId: params.get('channel_id') || null,
+    isPost: isPost === '1' || isPost === '0' ? isPost === '1' : undefined,
     limit: Number(params.get('limit')) || storedLimit || DEFAULT_LIMIT,
     offset: Number(params.get('offset')) || 0,
   };
 }
 
-function writeUrl(channelId: string | null, limit: number, offset: number) {
+function writeUrl(channelId: string | null, isPost: boolean | undefined, limit: number, offset: number) {
   const params = new URLSearchParams();
   if (channelId) params.set('channel_id', channelId);
+  if (isPost !== undefined) {
+    params.set('is_post', isPost ? '1' : '0');
+  }
   if (limit !== DEFAULT_LIMIT) params.set('limit', String(limit));
   if (offset !== 0) params.set('offset', String(offset));
   const qs = params.toString();
@@ -48,12 +53,14 @@ export default function App() {
   const [total, setTotal] = useState(0);
   const {
     selectedChannelId, setSelectedChannelId,
+    isPost, setIsPost,
     setAccounts, setNotifications,
     addNewNotificationId,
   } = useData();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [openDrawer, setOpenDrawer] = useState<DrawerName>();
   // Refs for SSE handler — avoids stale closure in the mount-time EventSource callback
   const channelRef = useRef<string | null>(null);
+  const isPostRef = useRef<boolean>(undefined);
   const notificationPermissionRef = useRef<NotificationPermission>('default');
   const offsetRef = useRef(0);
   const sessionExpiredNotifRef = useRef<string | null>(null);
@@ -61,6 +68,7 @@ export default function App() {
 
   // Sync refs each render so SSE handler always sees latest values
   channelRef.current = selectedChannelId;
+  isPostRef.current = isPost;
   notificationPermissionRef.current = notificationPermission;
   offsetRef.current = offset;
 
@@ -84,10 +92,10 @@ export default function App() {
     return () => setErrorHandler(() => { });
   }, []);
 
-  const loadNotifications = useCallback(async (chanId: string | null, lim: number, off: number) => {
+  const loadNotifications = useCallback(async (chanId: string | null, post: boolean | undefined, lim: number, off: number) => {
     setLoading(true);
     try {
-      const data = await fetchNotifications({ limit: lim, offset: off, channelId: chanId });
+      const data = await fetchNotifications({ limit: lim, offset: off, channelId: chanId, isPost: post });
       setNotifications(data.items);
       setTotal(data.total);
     } catch (err) {
@@ -107,8 +115,17 @@ export default function App() {
 
   // Init: read URL, fetch data, start SSE
   useEffect(() => {
-    const { channelId, limit: urlLimit, offset: urlOffset } = readUrl();
+    // Put the saved post filter in the URL, so that the back button returns to the same list
+    const savedIsPost = readFilter().isPost;
+    if (readUrl().isPost === undefined && savedIsPost !== undefined) {
+      const url = new URL(location.href);
+      url.searchParams.set('is_post', savedIsPost ? '1' : '0');
+      history.replaceState(null, '', url);
+    }
+
+    const { channelId, isPost: urlIsPost, limit: urlLimit, offset: urlOffset } = readUrl();
     setSelectedChannelId(channelId);
+    setIsPost(urlIsPost);
     setLimit(urlLimit);
     setOffset(urlOffset);
 
@@ -135,7 +152,7 @@ export default function App() {
     });
 
     loadAccounts();
-    loadNotifications(channelId, urlLimit, urlOffset);
+    loadNotifications(channelId, urlIsPost, urlLimit, urlOffset);
 
     const handleAccountList = (data: any) => {
       if (data?.items) {
@@ -148,6 +165,9 @@ export default function App() {
       const item = data.item as NotificationItem;
 
       if (channelRef.current && item.owner_id !== channelRef.current) return;
+      if (isPostRef.current !== undefined && Boolean(item.post_id) !== isPostRef.current) {
+        return;
+      }
 
       addNewNotificationId(item.id);
 
@@ -168,8 +188,8 @@ export default function App() {
           window.focus();
           notif.close();
           setOffset(0);
-          writeUrl(channelRef.current, limit, 0);
-          loadNotifications(channelRef.current, limit, 0);
+          writeUrl(channelRef.current, isPostRef.current, limit, 0);
+          loadNotifications(channelRef.current, isPostRef.current, limit, 0);
         };
       }
 
@@ -200,11 +220,12 @@ export default function App() {
     };
 
     const onPopState = () => {
-      const { channelId: ch, limit: l, offset: o } = readUrl();
+      const { channelId: ch, isPost: post, limit: l, offset: o } = readUrl();
       setSelectedChannelId(ch);
+      setIsPost(post);
       setLimit(l);
       setOffset(o);
-      loadNotifications(ch, l, o);
+      loadNotifications(ch, post, l, o);
     };
     window.addEventListener('popstate', onPopState);
 
@@ -223,26 +244,27 @@ export default function App() {
     if (prevLimitRef.current === limit) return;
     prevLimitRef.current = limit;
     setOffset(0);
-    writeUrl(selectedChannelId, limit, 0);
-    loadNotifications(selectedChannelId, limit, 0);
+    writeUrl(selectedChannelId, isPost, limit, 0);
+    loadNotifications(selectedChannelId, isPost, limit, 0);
   }, [limit]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const selectChannel = useCallback((channelId: string | null) => {
+  const changeFilter = useCallback((channelId: string | null, post: boolean | undefined) => {
     setSelectedChannelId(channelId);
+    setIsPost(post);
     setOffset(0);
-    writeUrl(channelId, limit, 0);
-    loadNotifications(channelId, limit, 0);
+    writeUrl(channelId, post, limit, 0);
+    loadNotifications(channelId, post, limit, 0);
   }, [limit, loadNotifications]);
 
   const goTo = useCallback((newOffset: number) => {
     setOffset(newOffset);
-    writeUrl(selectedChannelId, limit, newOffset);
-    loadNotifications(selectedChannelId, limit, newOffset);
-  }, [selectedChannelId, limit, loadNotifications]);
+    writeUrl(selectedChannelId, isPost, limit, newOffset);
+    loadNotifications(selectedChannelId, isPost, limit, newOffset);
+  }, [selectedChannelId, isPost, limit, loadNotifications]);
 
   const reload = useCallback(() => {
-    loadNotifications(selectedChannelId, limit, offset);
-  }, [selectedChannelId, limit, offset, loadNotifications]);
+    loadNotifications(selectedChannelId, isPost, limit, offset);
+  }, [selectedChannelId, isPost, limit, offset, loadNotifications]);
 
   const hotkeyActions: HotkeyActions = {
     reload,
@@ -250,7 +272,8 @@ export default function App() {
     nextPage: () => goTo(Math.min(offset + limit, calcLastPageOffset(total ?? 0, limit))),
     firstPage: () => goTo(0),
     lastPage: () => goTo(calcLastPageOffset(total, limit)),
-    toggleSettings: () => setSettingsOpen((prev) => !prev),
+    toggleSettings: () => setOpenDrawer((prev) => (prev === 'settings' ? undefined : 'settings')),
+    toggleFilter: () => setOpenDrawer((prev) => (prev === 'filter' ? undefined : 'filter')),
   };
 
 
@@ -265,10 +288,9 @@ export default function App() {
           <AppShell.Header>
             <Container maw={800} h="100%" px={{ base: 0, sm: 'md' }}>
               <AppHeader
-                settingsOpen={settingsOpen}
-                onSettingsOpen={() => setSettingsOpen(true)}
-                onSettingsClose={() => setSettingsOpen(false)}
-                onSelectChannel={selectChannel}
+                openDrawer={openDrawer}
+                onDrawerChange={setOpenDrawer}
+                onFilterChange={changeFilter}
                 onReload={reload}
               />
             </Container>

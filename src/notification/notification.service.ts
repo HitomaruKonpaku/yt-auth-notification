@@ -21,8 +21,8 @@ export class NotificationService {
     private readonly configService: ConfigService,
   ) { }
 
-  async getNotifications(limit: number, offset: number, channelId?: string) {
-    return this.repo.findAll({ limit, offset, channelId });
+  async getNotifications(limit: number, offset: number, channelId?: string, postId?: string, isPost?: boolean) {
+    return this.repo.findAll({ limit, offset, channelId, postId, isPost });
   }
 
   async processNotifications(raw: YTNodes.Notification[], ownerId?: string) {

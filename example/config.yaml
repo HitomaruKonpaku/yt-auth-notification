@@ -1,3 +1,6 @@
+# Poll YouTube for notifications (default: true). Set to false to only serve the API and web UI
+# polling: false
+
 # Polling interval in seconds (default: 60)
 interval: 60
 

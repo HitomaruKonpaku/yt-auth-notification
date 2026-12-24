@@ -1,21 +1,20 @@
-import { ActionIcon, Avatar, Divider, Drawer, Group, Indicator, Menu, Text } from '@mantine/core';
-import { IconBell, IconBellFilled, IconBellOff, IconHome, IconList, IconRefresh, IconSettings } from '@tabler/icons-react';
+import { ActionIcon, Divider, Drawer, Group, Indicator } from '@mantine/core';
+import { IconBell, IconBellFilled, IconBellOff, IconFilter, IconHome, IconRefresh, IconSettings } from '@tabler/icons-react';
 import { useCallback } from 'react';
-import type { Account } from '../api';
 import { useData } from '../context/DataContext';
 import { usePermission } from '../context/PermissionContext';
+import FilterContent from './FilterContent';
 import SettingsContent from './SettingsContent';
 
+/** The drawer that is open. Only one can be open. */
+export type DrawerName = 'settings' | 'filter' | undefined;
+
 interface Props {
-  settingsOpen: boolean;
-  onSettingsOpen: () => void;
-  onSettingsClose: () => void;
-  onSelectChannel: (id: string | null) => void;
+  openDrawer: DrawerName;
+  onDrawerChange: (name: DrawerName) => void;
+  onFilterChange: (channelId: string | null, isPost: boolean | undefined) => void;
   onReload: () => void;
 }
-
-const getSelectedAccount = (accounts: Account[], id: string | null): Account | null =>
-  accounts.find((a) => a.id === id) ?? null;
 
 const getNotificationColor = (permission: NotificationPermission) => {
   if (permission === 'granted') return 'green';
@@ -31,15 +30,14 @@ const getNotificationIcon = (permission: NotificationPermission) => {
 
 export default function AppHeader(props: Props) {
   const {
-    settingsOpen,
-    onSettingsOpen,
-    onSettingsClose,
-    onSelectChannel,
+    openDrawer,
+    onDrawerChange,
+    onFilterChange,
     onReload,
   } = props;
 
   const { notificationPermission, setNotificationPermission } = usePermission();
-  const { accounts, selectedChannelId, newNotificationIds, resetNewNotificationIds } = useData();
+  const { accounts, selectedChannelId, isPost, newNotificationIds, resetNewNotificationIds } = useData();
   const newCount = newNotificationIds.size;
 
   const toggleNotif = useCallback(() => {
@@ -58,7 +56,12 @@ export default function AppHeader(props: Props) {
     return 'enable notifications?';
   })();
 
-  const selected = getSelectedAccount(accounts, selectedChannelId);
+  const selectedName = accounts.find((account) => account.id === selectedChannelId)?.name ?? selectedChannelId;
+  const activeFilters = [
+    selectedName,
+    isPost === undefined ? undefined : (isPost ? 'post only' : 'post exclude'),
+  ].filter(Boolean).join(', ');
+  const filterLabel = activeFilters ? `Filter: ${activeFilters} (Ctrl+/)` : 'Filter (Ctrl+/)';
 
   const onResetNewCount = useCallback(() => {
     resetNewNotificationIds();
@@ -77,54 +80,6 @@ export default function AppHeader(props: Props) {
         <IconHome size={22} />
       </ActionIcon>
 
-      <Menu shadow="md" width={260} transitionProps={{ transition: 'fade-up' }}>
-        <Menu.Target>
-          <ActionIcon
-            variant="outline"
-            color="blue"
-            size="lg"
-          >
-            {selected ? (
-              <Avatar src={selected.thumbnail_url} size={22} />
-            ) : (
-              <IconList size={18} />
-            )}
-          </ActionIcon>
-        </Menu.Target>
-        <Menu.Dropdown>
-          <Menu.Item
-            onClick={() => onSelectChannel(null)}
-            bg={selectedChannelId === null ? 'blue' : undefined}
-            leftSection={<IconList size={22} />}
-          >
-            <Text size="sm" ff="monospace">ALL</Text>
-          </Menu.Item>
-          {accounts.map((a) => (
-            <Menu.Item
-              key={a.id}
-              onClick={() => onSelectChannel(a.id)}
-              leftSection={<Avatar src={a.thumbnail_url} size={22} />}
-              bg={selectedChannelId === a.id ? 'blue' : undefined}
-            >
-              <div>
-                <Text size="xs" ff="monospace" fw={500}>{a.handle}</Text>
-                <Text size="xs" ff="monospace">{a.name}</Text>
-              </div>
-            </Menu.Item>
-          ))}
-        </Menu.Dropdown>
-      </Menu>
-
-      <ActionIcon
-        variant="outline"
-        color="blue"
-        size="lg"
-        onClick={onSettingsOpen}
-        title="Settings (Ctrl+,)"
-      >
-        <IconSettings size={18} />
-      </ActionIcon>
-
       <ActionIcon
         variant="outline"
         color={getNotificationColor(notificationPermission)}
@@ -135,14 +90,45 @@ export default function AppHeader(props: Props) {
         {getNotificationIcon(notificationPermission)}
       </ActionIcon>
 
+      <ActionIcon
+        variant="outline"
+        color="blue"
+        size="lg"
+        onClick={() => onDrawerChange('settings')}
+        title="Settings (Ctrl+,)"
+      >
+        <IconSettings size={18} />
+      </ActionIcon>
+
+      <ActionIcon
+        variant={activeFilters ? 'filled' : 'outline'}
+        color="blue"
+        size="lg"
+        onClick={() => onDrawerChange('filter')}
+        title={filterLabel}
+      >
+        <IconFilter size={18} />
+      </ActionIcon>
+
       <Drawer
-        opened={settingsOpen}
-        onClose={onSettingsClose}
+        opened={openDrawer === 'settings'}
+        onClose={() => onDrawerChange(undefined)}
         title="Settings"
+        position="right"
         size="xs"
       >
         <Divider mb="md" />
         <SettingsContent />
+      </Drawer>
+
+      <Drawer
+        opened={openDrawer === 'filter'}
+        onClose={() => onDrawerChange(undefined)}
+        title="Filter"
+        size="xs"
+      >
+        <Divider mb="md" />
+        <FilterContent onFilterChange={onFilterChange} />
       </Drawer>
 
       <Group gap="sm" ml="auto" wrap="nowrap">

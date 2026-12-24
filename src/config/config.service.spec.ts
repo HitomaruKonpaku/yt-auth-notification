@@ -42,6 +42,17 @@ describe('ConfigService', () => {
       expect(config.webhooks!.discord!).toEqual([]);
     });
 
+    it('should poll by default and stop only on polling: false', () => {
+      (fs.existsSync as jest.Mock).mockReturnValue(true);
+      (fs.readFileSync as jest.Mock).mockReturnValue('yaml');
+
+      (yaml.load as jest.Mock).mockReturnValue({});
+      expect(new ConfigService().getConfig().polling).toBe(true);
+
+      (yaml.load as jest.Mock).mockReturnValue({ polling: false });
+      expect(new ConfigService().getConfig().polling).toBe(false);
+    });
+
     it('should skip webhook entries with missing or empty url', () => {
       (fs.existsSync as jest.Mock).mockReturnValue(true);
       (fs.readFileSync as jest.Mock).mockReturnValue('yaml');
