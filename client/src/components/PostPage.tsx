@@ -6,6 +6,7 @@ import { fetchNotifications, fetchPost, type Post, type PostAttachment, type Pos
 import { getDisplayImageUrl, getOriginalImageUrl } from '../image';
 import { theme } from '../theme';
 import PostCarousel from './PostCarousel';
+import PostVideo from './PostVideo';
 
 interface Props {
   id: string;
@@ -66,19 +67,7 @@ function PostAttachmentView({ attachment }: { attachment: PostAttachment }) {
   }
 
   if (attachment.type === 'Video' && attachment.video_id) {
-    return (
-      <Anchor
-        href={`${YOUTUBE_URL}/watch?v=${attachment.video_id}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        c="inherit"
-      >
-        <Stack gap="xs">
-          <Image src={attachment.thumbnails?.[0]?.url} alt="" radius="sm" referrerPolicy="no-referrer" />
-          <Text size="sm" fw={500}>{attachment.title?.text}</Text>
-        </Stack>
-      </Anchor>
-    );
+    return <PostVideo video={attachment} />;
   }
 
   if (attachment.type === 'Poll') {

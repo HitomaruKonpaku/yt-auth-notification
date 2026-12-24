@@ -48,6 +48,31 @@ body {
   }
 }
 
+.post-video__stage {
+  position: relative;
+}
+
+.post-video__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+
+  svg {
+    box-sizing: content-box;
+    padding: 16px;
+    border-radius: 50%;
+    color: #fff;
+    background: rgb(0 0 0 / 65%);
+  }
+}
+
+.post-video__label {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .post-carousel__thumbnails {
     scroll-behavior: smooth;

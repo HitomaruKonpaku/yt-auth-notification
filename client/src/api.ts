@@ -1,4 +1,5 @@
 import { notifyApiError } from './error';
+import type { VideoOverlay } from './video';
 
 export interface Account {
   id: string;
@@ -56,6 +57,7 @@ export interface PostAttachment extends PostImage {
   video_id?: string;
   title?: PostText;
   thumbnails?: { url: string }[];
+  thumbnail_overlays?: VideoOverlay[];
   choices?: PostPollChoice[];
   total_votes?: PostText;
 }
