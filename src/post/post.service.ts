@@ -9,7 +9,7 @@ import { Post } from '../db/post.entity';
 import { YTProvider } from '../youtube/yt.provider';
 import { PostHistoryRepo } from './post-history.repo';
 import { PostRepo } from './post.repo';
-import { hashContent, isBackstagePost } from './post.util';
+import { cleanAttachment, cleanContent, hashContent, isBackstagePost } from './post.util';
 
 interface MergedPost {
   id: string;
@@ -66,16 +66,18 @@ export class PostService {
       const p = res.posts[0];
 
       if (p && isBackstagePost(p)) {
+        const content = cleanContent(p.content);
+        const attachment = cleanAttachment(p.attachment);
         await this.repo.update(post.id, {
           updated_at: Date.now(),
           fetched_at: Date.now(),
           published_at: post.created_at,
           type: p.type,
-          content: p.content,
-          attachment: p.attachment,
+          content,
+          attachment,
         });
-        await this.trackHistory(post.id, 'content', p.content);
-        await this.trackHistory(post.id, 'attachment', p.attachment);
+        await this.trackHistory(post.id, 'content', content);
+        await this.trackHistory(post.id, 'attachment', attachment);
         this.logger.debug(`fetchPost: updated ${post.id}`);
       } else {
         if (p) {
@@ -347,8 +349,8 @@ export class PostService {
     for (const item of merged) {
       const existing = existingMap.get(item.id);
       const post = item.source === 'yt' ? item.post : undefined;
-      const content = post ? (post as any).content : undefined;
-      const attachment = post ? (post as any).attachment : undefined;
+      const content = post ? cleanContent((post as any).content) : undefined;
+      const attachment = post ? cleanAttachment((post as any).attachment) : undefined;
       const type = post ? (post as any).type : undefined;
 
       if (!existing) {

@@ -112,6 +112,26 @@ describe('PostService', () => {
     expect(repo.update).not.toHaveBeenCalled();
   });
 
+  it('should save the fetched text with clean links', async () => {
+    const makeContent = (url: string) => ({
+      runs: [
+        { text: 'link', endpoint: { metadata: { url } } },
+      ],
+    });
+    service.registerOwner('post1', 'UC1');
+    repo.findToFetch.mockResolvedValue([makePost('post1', 'UCAuthor')]);
+    ytProvider.getYt.mockReturnValue({
+      getPost: jest.fn().mockResolvedValue({
+        posts: [{ type: 'BackstagePost', content: makeContent('/watch?v=v1&pp=0gcJ') }],
+      }),
+    });
+
+    await service.pollPosts();
+
+    expect(repo.update).toHaveBeenCalledWith('post1', expect.objectContaining({ content: makeContent('/watch?v=v1') }));
+    expect(historyRepo.insert).toHaveBeenCalledWith(expect.objectContaining({ value: makeContent('/watch?v=v1') }));
+  });
+
   it('should set fetched_at on non-BackstagePost result', async () => {
     service.registerOwner('post1', 'UC1');
     repo.findToFetch.mockResolvedValue([makePost('post1', 'UCAuthor')]);
@@ -228,9 +248,9 @@ describe('PostService', () => {
     expect(historyRepo.insert).not.toHaveBeenCalled();
   });
 
-  it('should ignore redir_token but detect a changed link', async () => {
+  it('should save the real link of a redirect and detect a changed link', async () => {
     const makeContent = (token: string, target: string) => ({
-      url: `https://www.youtube.com/redirect?event=backstage_event&redir_token=${token}&q=${target}`,
+      url: `https://www.youtube.com/redirect?event=backstage_event&redir_token=${token}&q=${encodeURIComponent(target)}`,
     });
     const fetchContent = async (content: Record<string, any>) => {
       service.registerOwner('post1', 'UC1');
@@ -246,26 +266,29 @@ describe('PostService', () => {
     });
     repo.findToFetch.mockResolvedValue([makePost('post1', 'UCAuthor')]);
 
-    await fetchContent(makeContent('aaa', 'one'));
+    await fetchContent(makeContent('aaa', 'https://one.com/'));
     historyRepo.insert.mockClear();
 
-    await fetchContent(makeContent('bbb', 'one'));
+    await fetchContent(makeContent('bbb', 'https://one.com/'));
     expect(historyRepo.insert).not.toHaveBeenCalled();
 
-    await fetchContent(makeContent('bbb', 'two'));
+    await fetchContent(makeContent('bbb', 'https://two.com/'));
     expect(historyRepo.insert).toHaveBeenCalledTimes(1);
     expect(historyRepo.insert).toHaveBeenCalledWith(expect.objectContaining({
       key: 'content',
-      value: makeContent('bbb', 'two'),
+      value: { url: 'https://two.com/' },
     }));
   });
 
-  it('should compare only the video ID and title of a video attachment', async () => {
-    const makeVideo = (videoId: string, title: string, published: string) => ({
+  it('should compare only the video ID, title and status of a video attachment', async () => {
+    const makeVideo = (videoId: string, title: string, published: string, style = 'UPCOMING') => ({
       type: 'Video',
       video_id: videoId,
       title: { text: title },
       published: { text: published },
+      thumbnail_overlays: [
+        { type: 'ThumbnailOverlayTimeStatus', style, text: published },
+      ],
       menu: { clickTrackingParams: published },
     });
     const fetchAttachment = async (attachment: Record<string, any>) => {
@@ -285,10 +308,16 @@ describe('PostService', () => {
     repo.findToFetch.mockResolvedValue([makePost('post1', 'UCAuthor')]);
 
     const first = makeVideo('v1', 'One', '1 day ago');
-    expect(await fetchAttachment(first)).toEqual([expect.objectContaining({ value: first })]);
+    const { menu, ...firstWithoutMenu } = first;
+    expect(menu).toBeDefined();
+    expect(await fetchAttachment(first)).toEqual([expect.objectContaining({ value: firstWithoutMenu })]);
+    expect(repo.update).toHaveBeenLastCalledWith('post1', expect.objectContaining({ attachment: firstWithoutMenu }));
     expect(await fetchAttachment(makeVideo('v1', 'One', '2 days ago'))).toHaveLength(0);
     expect(await fetchAttachment(makeVideo('v1', 'Two', '2 days ago'))).toHaveLength(1);
     expect(await fetchAttachment(makeVideo('v2', 'Two', '2 days ago'))).toHaveLength(1);
+    expect(await fetchAttachment(makeVideo('v2', 'Two', '2 days ago', 'LIVE'))).toHaveLength(1);
+    expect(await fetchAttachment(makeVideo('v2', 'Two', '3 days ago', 'LIVE'))).toHaveLength(0);
+    expect(await fetchAttachment(makeVideo('v2', 'Two', '3 days ago', 'DEFAULT'))).toHaveLength(1);
   });
 
   it('should skip history insert when content unchanged', async () => {
@@ -422,6 +451,54 @@ describe('fetchCommunityPosts', () => {
     expect(result.total).toBe(2);
     expect(result.inserted).toBe(2);
     expect(result.updated).toBe(0);
+  });
+
+  it('should save a clean video attachment', async () => {
+    const makeThumbnails = (query: string) => [
+      { url: `https://i.ytimg.com/vi/v1/hq720.jpg${query}` },
+    ];
+    const video = { type: 'Video', video_id: 'v1', thumbnails: makeThumbnails('') };
+    const ytVideo = { ...video, thumbnails: makeThumbnails('?sqp=abc&rs=def'), menu: { items: [] } };
+    accountService.getAccounts.mockReturnValue([{ id: 'UC1', is_selected: true }]);
+    ytProvider.getYt.mockReturnValue({});
+    channelService.fetchChannel.mockResolvedValue({
+      getTabByURL: jest.fn().mockResolvedValue({
+        posts: [{ ...makeYtPost('post1', '2 hours ago'), attachment: ytVideo }],
+        has_continuation: false,
+      }),
+    });
+
+    await service.fetchCommunityPosts('UC1');
+
+    expect(repo.upsert.mock.calls[0][0].attachment).toEqual(video);
+    expect(historyRepo.insert).toHaveBeenCalledWith(expect.objectContaining({
+      key: 'attachment',
+      value: video,
+    }));
+  });
+
+  it('should save the post text with clean links', async () => {
+    const makeContent = (url: string) => ({
+      runs: [
+        { text: 'link', endpoint: { metadata: { url } } },
+      ],
+    });
+    accountService.getAccounts.mockReturnValue([{ id: 'UC1', is_selected: true }]);
+    ytProvider.getYt.mockReturnValue({});
+    channelService.fetchChannel.mockResolvedValue({
+      getTabByURL: jest.fn().mockResolvedValue({
+        posts: [{ ...makeYtPost('post1', '2 hours ago'), content: makeContent('/watch?v=v1&pp=0gcJ') }],
+        has_continuation: false,
+      }),
+    });
+
+    await service.fetchCommunityPosts('UC1');
+
+    expect(repo.upsert.mock.calls[0][0].content).toEqual(makeContent('/watch?v=v1'));
+    expect(historyRepo.insert).toHaveBeenCalledWith(expect.objectContaining({
+      key: 'content',
+      value: makeContent('/watch?v=v1'),
+    }));
   });
 
   it('should skip published_at+initiator for notification-origin posts', async () => {
