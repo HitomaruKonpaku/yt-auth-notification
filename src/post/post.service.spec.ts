@@ -215,6 +215,82 @@ describe('PostService', () => {
     }));
   });
 
+  it('should skip history insert when the saved empty value is null', async () => {
+    service.registerOwner('post1', 'UC1');
+    repo.findToFetch.mockResolvedValue([makePost('post1', 'UCAuthor')]);
+    ytProvider.getYt.mockReturnValue({
+      getPost: jest.fn().mockResolvedValue({ posts: [{ type: 'BackstagePost' }] }),
+    });
+    historyRepo.findLatest.mockResolvedValue({ value_hash: null });
+
+    await service.pollPosts();
+
+    expect(historyRepo.insert).not.toHaveBeenCalled();
+  });
+
+  it('should ignore redir_token but detect a changed link', async () => {
+    const makeContent = (token: string, target: string) => ({
+      url: `https://www.youtube.com/redirect?event=backstage_event&redir_token=${token}&q=${target}`,
+    });
+    const fetchContent = async (content: Record<string, any>) => {
+      service.registerOwner('post1', 'UC1');
+      ytProvider.getYt.mockReturnValue({
+        getPost: jest.fn().mockResolvedValue({ posts: [{ type: 'BackstagePost', content }] }),
+      });
+      await service.pollPosts();
+    };
+    const saved: Record<string, any> = {};
+    historyRepo.findLatest.mockImplementation(async (_postId: string, key: string) => saved[key] ?? null);
+    historyRepo.insert.mockImplementation(async (row: Record<string, any>) => {
+      saved[row.key] = row;
+    });
+    repo.findToFetch.mockResolvedValue([makePost('post1', 'UCAuthor')]);
+
+    await fetchContent(makeContent('aaa', 'one'));
+    historyRepo.insert.mockClear();
+
+    await fetchContent(makeContent('bbb', 'one'));
+    expect(historyRepo.insert).not.toHaveBeenCalled();
+
+    await fetchContent(makeContent('bbb', 'two'));
+    expect(historyRepo.insert).toHaveBeenCalledTimes(1);
+    expect(historyRepo.insert).toHaveBeenCalledWith(expect.objectContaining({
+      key: 'content',
+      value: makeContent('bbb', 'two'),
+    }));
+  });
+
+  it('should compare only the video ID and title of a video attachment', async () => {
+    const makeVideo = (videoId: string, title: string, published: string) => ({
+      type: 'Video',
+      video_id: videoId,
+      title: { text: title },
+      published: { text: published },
+      menu: { clickTrackingParams: published },
+    });
+    const fetchAttachment = async (attachment: Record<string, any>) => {
+      service.registerOwner('post1', 'UC1');
+      ytProvider.getYt.mockReturnValue({
+        getPost: jest.fn().mockResolvedValue({ posts: [{ type: 'BackstagePost', attachment }] }),
+      });
+      historyRepo.insert.mockClear();
+      await service.pollPosts();
+      return historyRepo.insert.mock.calls.map(([row]) => row).filter(row => row.key === 'attachment');
+    };
+    const saved: Record<string, any> = {};
+    historyRepo.findLatest.mockImplementation(async (_postId: string, key: string) => saved[key] ?? null);
+    historyRepo.insert.mockImplementation(async (row: Record<string, any>) => {
+      saved[row.key] = row;
+    });
+    repo.findToFetch.mockResolvedValue([makePost('post1', 'UCAuthor')]);
+
+    const first = makeVideo('v1', 'One', '1 day ago');
+    expect(await fetchAttachment(first)).toEqual([expect.objectContaining({ value: first })]);
+    expect(await fetchAttachment(makeVideo('v1', 'One', '2 days ago'))).toHaveLength(0);
+    expect(await fetchAttachment(makeVideo('v1', 'Two', '2 days ago'))).toHaveLength(1);
+    expect(await fetchAttachment(makeVideo('v2', 'Two', '2 days ago'))).toHaveLength(1);
+  });
+
   it('should skip history insert when content unchanged', async () => {
     service.registerOwner('post1', 'UC1');
     repo.findToFetch.mockResolvedValue([makePost('post1', 'UCAuthor')]);

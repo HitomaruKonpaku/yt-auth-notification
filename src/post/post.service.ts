@@ -1,6 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import * as chrono from 'chrono-node';
-import { createHash } from 'crypto';
 import Innertube, { YTNodes } from 'youtubei.js';
 import { AccountService } from '../account/account.service';
 import { ChannelService } from '../channel/channel.service';
@@ -10,7 +9,7 @@ import { Post } from '../db/post.entity';
 import { YTProvider } from '../youtube/yt.provider';
 import { PostHistoryRepo } from './post-history.repo';
 import { PostRepo } from './post.repo';
-import { isBackstagePost } from './post.util';
+import { hashContent, isBackstagePost } from './post.util';
 
 interface MergedPost {
   id: string;
@@ -105,11 +104,12 @@ export class PostService {
     value: Record<string, any> | null | undefined,
   ): Promise<void> {
     const hash = value
-      ? createHash('sha256').update(JSON.stringify(value)).digest('hex')
+      ? hashContent(value)
       : undefined;
 
     const latest = await this.historyRepo.findLatest(postId, key);
-    if (latest && latest.value_hash === hash) {
+    // The database returns null for an empty hash
+    if (latest && (latest.value_hash ?? undefined) === hash) {
       return;
     }
 
