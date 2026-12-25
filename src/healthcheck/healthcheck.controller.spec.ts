@@ -21,8 +21,14 @@ describe('HealthCheckController', () => {
   });
 
   it('should return expired=true', () => {
-    service.getSessionStatus.mockReturnValue({ expired: true });
-    expect(controller.session()).toEqual({ expired: true });
+    service.getSessionStatus.mockReturnValue({
+      expired: true,
+      expired_at: 1000,
+    });
+    expect(controller.session()).toEqual({
+      expired: true,
+      expired_at: 1000,
+    });
     expect(service.getSessionStatus).toHaveBeenCalled();
   });
 });

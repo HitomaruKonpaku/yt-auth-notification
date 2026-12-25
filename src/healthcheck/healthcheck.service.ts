@@ -1,15 +1,18 @@
 import { Inject, Injectable, Logger, OnModuleInit, forwardRef } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
+import { DateTime } from 'luxon';
 import { AccountService } from '../account/account.service';
 import { ConfigService } from '../config/config.service';
 import { SseService } from '../sse/sse.service';
 import { YTProvider } from '../youtube/yt.provider';
+import { SessionStatusDto } from './dto/healthcheck.dto';
 
 @Injectable()
 export class HealthCheckService implements OnModuleInit {
   private readonly logger = new Logger(HealthCheckService.name);
 
-  sessionExpired = false;
+  /** When the app first detected that the session expired, `undefined` while the session is valid. */
+  expiredAt?: number;
 
   constructor(
     private readonly schedulerRegistry: SchedulerRegistry,
@@ -20,17 +23,23 @@ export class HealthCheckService implements OnModuleInit {
     private readonly sseService: SseService,
   ) { }
 
-  getSessionStatus(): { expired: boolean } {
-    return { expired: this.sessionExpired };
+  getSessionStatus(): SessionStatusDto {
+    return {
+      expired: this.expiredAt !== undefined,
+      expired_at: this.expiredAt,
+    };
   }
 
   markSessionValid(): void {
-    this.sessionExpired = false;
+    this.expiredAt = undefined;
   }
 
+  /** Marks the session as expired. The next calls keep the time of the first one, until the session is valid again. */
   markSessionExpired(): void {
-    this.sessionExpired = true;
-    this.sseService.push('session.expired', {});
+    this.expiredAt ??= Date.now();
+    const time = DateTime.fromMillis(this.expiredAt).toFormat('yyyy-MM-dd HH:mm:ss');
+    this.logger.warn(`Cookie expired, first detected at ${time}`);
+    this.sseService.push('session.expired', { expired_at: this.expiredAt });
   }
 
   onModuleInit(): void {
@@ -61,13 +70,12 @@ export class HealthCheckService implements OnModuleInit {
 
     try {
       await yt.account.getInfo();
-      this.sessionExpired = false;
+      this.markSessionValid();
       this.logger.debug('Health check: session OK');
     } catch (err) {
       const e = err as { version?: unknown; message?: unknown } | undefined;
       if (e?.version && e?.message === 'Page contents not found') {
         this.markSessionExpired();
-        this.logger.warn('Health check: cookie expired');
       } else {
         this.logger.warn('Health check: getInfo failed with unexpected error', err);
       }

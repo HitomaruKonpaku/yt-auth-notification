@@ -33,7 +33,7 @@ NestJS 11 app with twelve modules. All modules are `@Global()` — no need to im
 
 **Client — two layers:**
 
-- **Server-rendered (HBS):** `display/views/index.hbs` — SPA shell served by Nest. Client JS fetches `/api/notifications`, polls `/api/notifications/latest` every 10s, fires browser `Notification` + plays `/se_chat_announce.ogg`. Pagination via `history.pushState`.
+- **Server-rendered (HBS):** `display/views/index.hbs` — SPA shell served by Nest. Client JS fetches `/api/notifications`, polls `/api/notifications/latest` every 10s, fires browser `Notification` + plays `/sfx/se_chat_announce.mp3`. Pagination via `history.pushState`.
 - **React SPA (Vite):** `client/` — React 19 + Mantine 9 + Vite 6. SSE connection to `/api/sse` for real-time updates. `client/src/api.ts` is the API layer. Built output goes to `public/` for Nest to serve as static assets.
 
 ## Key details

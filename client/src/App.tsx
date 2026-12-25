@@ -11,6 +11,7 @@ import {
 import AppFooter from './components/AppFooter';
 import AppHeader, { type DrawerName } from './components/AppHeader';
 import NotificationList from './components/NotificationList';
+import SessionExpiredMessage from './components/SessionExpiredMessage';
 import { readConfig, useConfig } from './context/ConfigContext';
 import { readFilter, useData } from './context/DataContext';
 import { HotkeyProvider, type HotkeyActions } from './context/HotkeyContext';
@@ -18,7 +19,9 @@ import { useLoading } from './context/LoadingContext';
 import { usePermission } from './context/PermissionContext';
 import { setErrorHandler } from './error';
 import type { NotificationFilter, NotificationItem } from './interfaces/notification.interface';
+import type { SessionStatus } from './interfaces/session.interface';
 import { calcLastPageOffset } from './utils/paging.util';
+import { NOTIFICATION_SOUND, playSound, SESSION_EXPIRED_SOUND } from './utils/sound.util';
 import { theme } from './theme';
 
 const DEFAULT_LIMIT = 10;
@@ -59,7 +62,7 @@ export default function App() {
   const { t } = useTranslation();
   const { loading, setLoading } = useLoading();
   const { notificationPermission, setNotificationPermission } = usePermission();
-  const { limit, setLimit, useSound } = useConfig();
+  const { limit, setLimit } = useConfig();
   const [offset, setOffset] = useState(0);
   const [total, setTotal] = useState(0);
   const {
@@ -156,21 +159,31 @@ export default function App() {
       setNotificationPermission('granted');
     }
 
-    const showSessionExpired = () => {
-      if (!sessionExpiredNotifRef.current) {
-        sessionExpiredNotifRef.current = notifications.show({
-          title: t('Error.SessionExpired.Title'),
-          message: t('Error.SessionExpired.Message'),
-          color: 'red',
-          autoClose: false,
-          position: 'top-right',
-        });
+    const showSessionExpired = (expiredAt: number) => {
+      // The server sends the same time again after each failed check
+      const id = `session-expired-${expiredAt}`;
+      if (sessionExpiredNotifRef.current === id) {
+        return;
       }
+      if (sessionExpiredNotifRef.current) {
+        notifications.hide(sessionExpiredNotifRef.current);
+      }
+      sessionExpiredNotifRef.current = id;
+
+      playSound(SESSION_EXPIRED_SOUND);
+      notifications.show({
+        id,
+        title: t('Error.SessionExpired.Title'),
+        message: <SessionExpiredMessage expiredAt={expiredAt} />,
+        color: 'red',
+        autoClose: false,
+        position: 'top-right',
+      });
     };
 
     fetchSessionStatus().then((status) => {
-      if (status.expired) {
-        showSessionExpired();
+      if (status.expired_at) {
+        showSessionExpired(status.expired_at);
       }
     });
 
@@ -203,13 +216,7 @@ export default function App() {
 
       addNewNotificationId(item.id);
 
-      if (useSound) {
-        const audio = new Audio('/se_chat_announce.ogg');
-        audio.onerror = () => console.error('Audio failed to load or decode');
-        audio.play().catch((err) => {
-          console.error('Audio playback failed:', err);
-        });
-      }
+      playSound(NOTIFICATION_SOUND);
 
       if (notificationPermissionRef.current === 'granted') {
         const notif = new Notification(item.message, {
@@ -232,7 +239,7 @@ export default function App() {
       setTotal((prev) => prev + 1);
     };
 
-    const handleSessionExpired = () => { showSessionExpired(); };
+    const handleSessionExpired = (data: SessionStatus) => { showSessionExpired(data.expired_at!); };
 
     const handlers: Record<string, (data: any) => void> = {
       'account.list': handleAccountList,

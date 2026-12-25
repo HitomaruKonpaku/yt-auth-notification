@@ -61,5 +61,6 @@
   "Post.Changes.RemovedImages": "Removed images",
   "Error.Api": "API Error",
   "Error.SessionExpired.Title": "Session Expired",
-  "Error.SessionExpired.Message": "Cookie has expired — please update cookies.txt"
+  "Error.SessionExpired.Message": "Cookie has expired — please update cookies.txt",
+  "Error.SessionExpired.DetectedAt": "At: {{time}} ({{relativeTime}})"
 }

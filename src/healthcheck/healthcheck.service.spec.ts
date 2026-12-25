@@ -40,24 +40,51 @@ describe('HealthCheckService', () => {
     });
 
     it('should return expired=true', () => {
-      service.sessionExpired = true;
-      expect(service.getSessionStatus()).toEqual({ expired: true });
+      service.expiredAt = 1000;
+      expect(service.getSessionStatus()).toEqual({
+        expired: true,
+        expired_at: 1000,
+      });
     });
   });
 
   describe('markSessionValid', () => {
-    it('should set sessionExpired to false', () => {
-      service.sessionExpired = true;
+    it('should clear the expired time', () => {
+      service.expiredAt = 1000;
       service.markSessionValid();
-      expect(service.sessionExpired).toBe(false);
+      expect(service.expiredAt).toBeUndefined();
     });
   });
 
   describe('markSessionExpired', () => {
-    it('should set sessionExpired to true and push SSE event', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ now: 1000 });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('should save the time and push SSE event', () => {
       service.markSessionExpired();
-      expect(service.sessionExpired).toBe(true);
-      expect(sseService.push).toHaveBeenCalledWith('session.expired', {});
+      expect(service.expiredAt).toBe(1000);
+      expect(sseService.push).toHaveBeenCalledWith('session.expired', { expired_at: 1000 });
+    });
+
+    it('should keep the first time on the next failures', () => {
+      service.markSessionExpired();
+      jest.setSystemTime(2000);
+      service.markSessionExpired();
+      expect(service.expiredAt).toBe(1000);
+      expect(sseService.push).toHaveBeenLastCalledWith('session.expired', { expired_at: 1000 });
+    });
+
+    it('should save a new time when the session expires again', () => {
+      service.markSessionExpired();
+      service.markSessionValid();
+      jest.setSystemTime(2000);
+      service.markSessionExpired();
+      expect(service.expiredAt).toBe(2000);
     });
   });
 
@@ -122,38 +149,38 @@ describe('HealthCheckService', () => {
       expect(sseService.push).not.toHaveBeenCalled();
     });
 
-    it('should set sessionExpired and push SSE on matching error', async () => {
+    it('should save the time and push SSE on matching error', async () => {
       const getInfo = jest.fn().mockRejectedValue({ version: '1', message: 'Page contents not found' });
       accountService.getAccounts.mockReturnValue([{ id: 'UC1', is_selected: true }]);
       ytProvider.getYt.mockReturnValue({ account: { getInfo } });
 
       await service.tick();
 
-      expect(service.sessionExpired).toBe(true);
-      expect(sseService.push).toHaveBeenCalledWith('session.expired', {});
+      expect(service.expiredAt).toEqual(expect.any(Number));
+      expect(sseService.push).toHaveBeenCalledWith('session.expired', { expired_at: service.expiredAt });
     });
 
     it('should not push SSE on non-matching error', async () => {
       const getInfo = jest.fn().mockRejectedValue(new Error('Network error'));
       accountService.getAccounts.mockReturnValue([{ id: 'UC1', is_selected: true }]);
       ytProvider.getYt.mockReturnValue({ account: { getInfo } });
-      service.sessionExpired = true;
+      service.expiredAt = 1000;
 
       await service.tick();
 
-      expect(service.sessionExpired).toBe(true); // unchanged
+      expect(service.expiredAt).toBe(1000); // unchanged
       expect(sseService.push).not.toHaveBeenCalled();
     });
 
-    it('should set sessionExpired=false on successful getInfo', async () => {
+    it('should clear the expired time on successful getInfo', async () => {
       const getInfo = jest.fn().mockResolvedValue(undefined);
       accountService.getAccounts.mockReturnValue([{ id: 'UC1', is_selected: true }]);
       ytProvider.getYt.mockReturnValue({ account: { getInfo } });
-      service.sessionExpired = true;
+      service.expiredAt = 1000;
 
       await service.tick();
 
-      expect(service.sessionExpired).toBe(false);
+      expect(service.expiredAt).toBeUndefined();
     });
   });
 });
