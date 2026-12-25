@@ -46,7 +46,8 @@ export class ConfigService {
       sseKeepaliveMs: Number(data.sseKeepaliveMs) || 30000,
       accountInitRetries: Number(data.accountInitRetries) || 3,
       healthCheckIntervalMs: Number(data.healthCheckIntervalMs) || 1800000,
-      channelLookupIntervalMs: parseNumber(data.channelLookupIntervalMs, 1000),
+      channelLookupIntervalMs: parseNumber(data.channelLookupIntervalMs, 10000),
+      channelLookupBatchSize: parseNumber(data.channelLookupBatchSize, 10),
       webhooks: {
         discord: discordRaw
           .filter(w => typeof w.url === 'string' && w.url.length > 0)

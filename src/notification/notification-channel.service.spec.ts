@@ -8,7 +8,7 @@ describe('NotificationChannelService', () => {
   let channelService: { fetchChannel: jest.Mock };
   let yt: { getBasicInfo: jest.Mock };
   let ytProvider: { initAnonymousYt: jest.Mock; resetAnonymousYt: jest.Mock };
-  let config: { channelLookupIntervalMs: number; maxBackoffMs: number };
+  let config: { channelLookupIntervalMs: number; channelLookupBatchSize: number; maxBackoffMs: number };
   let service: NotificationChannelService;
 
   const wait = (ms: number) => jest.advanceTimersByTimeAsync(ms);
@@ -24,7 +24,7 @@ describe('NotificationChannelService', () => {
     channelService = { fetchChannel: jest.fn().mockResolvedValue({}) };
     yt = { getBasicInfo: jest.fn().mockResolvedValue({ basic_info: { channel_id: 'UC1' } }) };
     ytProvider = { initAnonymousYt: jest.fn().mockResolvedValue(yt), resetAnonymousYt: jest.fn() };
-    config = { channelLookupIntervalMs: INTERVAL, maxBackoffMs: 5000 };
+    config = { channelLookupIntervalMs: INTERVAL, channelLookupBatchSize: 1, maxBackoffMs: 5000 };
     service = new NotificationChannelService(
       repo as any,
       videoRepo as any,
@@ -178,6 +178,62 @@ describe('NotificationChannelService', () => {
     await wait(INTERVAL);
     await wait(2000);
     expect(repo.findUnknownChannelId).toHaveBeenCalledTimes(2);
+  });
+
+  describe('with a batch of 3', () => {
+    beforeEach(() => {
+      config.channelLookupBatchSize = 3;
+      repo.findVideoIdToLookup.mockResolvedValue('vid');
+    });
+
+    it('makes 3 lookups in each run', async () => {
+      service.onApplicationBootstrap();
+      await wait(INTERVAL);
+      expect(yt.getBasicInfo).toHaveBeenCalledTimes(3);
+      await wait(INTERVAL - 1);
+      expect(yt.getBasicInfo).toHaveBeenCalledTimes(3);
+      await wait(1);
+      expect(yt.getBasicInfo).toHaveBeenCalledTimes(6);
+    });
+
+    it('starts a lookup only when the one before it ends', async () => {
+      let finish = (_info: unknown) => { };
+      yt.getBasicInfo.mockReturnValueOnce(new Promise((resolve) => {
+        finish = resolve;
+      }));
+      service.onApplicationBootstrap();
+      await wait(INTERVAL * 10);
+      expect(yt.getBasicInfo).toHaveBeenCalledTimes(1);
+      finish({ basic_info: { channel_id: 'UC1' } });
+      await wait(0);
+      expect(yt.getBasicInfo).toHaveBeenCalledTimes(3);
+    });
+
+    it('ends the run after an error', async () => {
+      yt.getBasicInfo.mockRejectedValueOnce(new Error('429'));
+      service.onApplicationBootstrap();
+      await wait(INTERVAL);
+      expect(yt.getBasicInfo).toHaveBeenCalledTimes(1);
+      await wait(2000);
+      expect(yt.getBasicInfo).toHaveBeenCalledTimes(4);
+    });
+
+    it('ends the run when there is nothing to do', async () => {
+      repo.findVideoIdToLookup.mockReset().mockResolvedValueOnce('vid').mockResolvedValue(undefined);
+      service.onApplicationBootstrap();
+      await wait(INTERVAL);
+      expect(repo.findVideoIdToLookup).toHaveBeenCalledTimes(2);
+    });
+
+    it('ends the run when the server stops', async () => {
+      yt.getBasicInfo.mockImplementationOnce(async () => {
+        service.onModuleDestroy();
+        return { basic_info: { channel_id: 'UC1' } };
+      });
+      service.onApplicationBootstrap();
+      await wait(INTERVAL * 10);
+      expect(yt.getBasicInfo).toHaveBeenCalledTimes(1);
+    });
   });
 
   it.each([0, -1])('does not start with the interval %d', async (interval) => {

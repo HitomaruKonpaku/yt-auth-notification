@@ -93,9 +93,9 @@ describe('ConfigService', () => {
     });
 
     it.each([
-      [undefined, 1000],
-      [null, 1000],
-      ['abc', 1000],
+      [undefined, 10000],
+      [null, 10000],
+      ['abc', 10000],
       [500, 500],
       [0, 0],
       [-1, -1],
@@ -105,6 +105,17 @@ describe('ConfigService', () => {
       (yaml.load as jest.Mock).mockReturnValue({ channelLookupIntervalMs: value });
 
       expect(new ConfigService().getConfig().channelLookupIntervalMs).toBe(expected);
+    });
+
+    it.each([
+      [undefined, 10],
+      [3, 3],
+    ])('should read channelLookupBatchSize %s as %d', (value, expected) => {
+      (fs.existsSync as jest.Mock).mockReturnValue(true);
+      (fs.readFileSync as jest.Mock).mockReturnValue('yaml');
+      (yaml.load as jest.Mock).mockReturnValue({ channelLookupBatchSize: value });
+
+      expect(new ConfigService().getConfig().channelLookupBatchSize).toBe(expected);
     });
 
     it('should default msg to empty string per webhook', () => {

@@ -11,7 +11,7 @@ const VIDEO_UNAVAILABLE_MESSAGE = 'This video is unavailable';
 
 /**
  * Finds the channel of the notifications that have a video, and saves the video.
- * Each run makes one lookup, in the `video` table first, then on YouTube. The next run is planned only when the current one ends, so two runs never overlap.
+ * Each run makes some lookups one after another, in the `video` table first, then on YouTube. The next run is planned only when the current one ends, so two lookups never overlap.
  */
 @Injectable()
 export class NotificationChannelService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -33,13 +33,14 @@ export class NotificationChannelService implements OnApplicationBootstrap, OnMod
   ) { }
 
   onApplicationBootstrap(): void {
-    const intervalMs = this.configService.getConfig().channelLookupIntervalMs!;
+    const { channelLookupIntervalMs, channelLookupBatchSize } = this.configService.getConfig();
+    const intervalMs = channelLookupIntervalMs!;
     if (intervalMs <= 0) {
       this.logger.log('Channel lookup disabled (interval <= 0)');
       return;
     }
 
-    this.logger.log(`Channel lookup started with interval ${intervalMs}ms`);
+    this.logger.log(`Channel lookup started with interval ${intervalMs}ms, up to ${channelLookupBatchSize} lookups each`);
     this.scheduleNext();
   }
 
@@ -48,22 +49,29 @@ export class NotificationChannelService implements OnApplicationBootstrap, OnMod
     clearTimeout(this.timer);
   }
 
-  /** Makes one lookup: a channel that is not saved, or else a video that is not saved. */
-  async tick(): Promise<void> {
+  /**
+   * Makes one lookup: a channel that is not saved, or else a video that is not saved.
+   *
+   * @returns false after an error or when there is nothing to do
+   */
+  async tick(): Promise<boolean> {
     try {
       const channelId = await this.repo.findUnknownChannelId([...this.skippedChannelIds]);
       if (channelId) {
         await this.lookupChannel(channelId);
-        return;
+        return true;
       }
 
       const videoId = await this.repo.findVideoIdToLookup([...this.skippedVideoIds]);
-      if (videoId) {
-        await this.lookupVideo(videoId);
+      if (!videoId) {
+        return false;
       }
+      await this.lookupVideo(videoId);
+      return true;
     } catch (err) {
       this.errorCount++;
       this.logger.warn(`Channel lookup failed, next try in ${this.getDelay()}ms: ${(err as Error).message}`);
+      return false;
     }
   }
 
@@ -73,9 +81,18 @@ export class NotificationChannelService implements OnApplicationBootstrap, OnMod
     }
 
     this.timer = setTimeout(async () => {
-      await this.tick();
+      await this.runBatch();
       this.scheduleNext();
     }, this.getDelay());
+  }
+
+  private async runBatch(): Promise<void> {
+    const { channelLookupBatchSize } = this.configService.getConfig();
+    for (let index = 0; index < channelLookupBatchSize! && !this.isStopped; index++) {
+      if (!await this.tick()) {
+        return;
+      }
+    }
   }
 
   private getDelay(): number {
