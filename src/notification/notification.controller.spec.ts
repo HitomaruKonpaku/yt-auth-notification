@@ -5,10 +5,10 @@ import { NotificationService } from './notification.service';
 
 describe('NotificationController', () => {
   let controller: NotificationController;
-  let notificationService: { getNotifications: jest.Mock; getNotification: jest.Mock };
+  let notificationService: { getNotifications: jest.Mock; getNotification: jest.Mock; getChannels: jest.Mock };
 
   beforeEach(async () => {
-    notificationService = { getNotifications: jest.fn(), getNotification: jest.fn() };
+    notificationService = { getNotifications: jest.fn(), getNotification: jest.fn(), getChannels: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [NotificationController],
       providers: [{ provide: NotificationService, useValue: notificationService }],
@@ -33,8 +33,10 @@ describe('NotificationController', () => {
     [undefined, undefined],
   ])('GET /api/notifications should pass the filters with is_post=%s', async (param, isPost) => {
     notificationService.getNotifications.mockResolvedValue({ total: 0, items: [] });
-    await controller.getNotifications(1, 0, 'UC1', 'Ugk1', param);
-    expect(notificationService.getNotifications).toHaveBeenCalledWith(1, 0, 'UC1', 'Ugk1', isPost);
+    await controller.getNotifications(1, 0, 'UC1', 'UC2', 'Ugk1', param);
+    expect(notificationService.getNotifications).toHaveBeenCalledWith({
+      limit: 1, offset: 0, ownerId: 'UC1', channelId: 'UC2', postId: 'Ugk1', isPost,
+    });
   });
 
   it('GET /api/notifications/latest should return newest item', async () => {
@@ -72,8 +74,18 @@ describe('NotificationController', () => {
     await expect(controller.getNotification('nope')).rejects.toThrow(NotFoundException);
   });
 
-  it('should register the latest route before the :id route', () => {
+  it('GET /api/notifications/channels should return the channels with a total', async () => {
+    const channels = [{ id: 'UC1', name: 'One', count: 2 }];
+    notificationService.getChannels.mockResolvedValue(channels);
+    await expect(controller.getChannels()).resolves.toEqual({ total: 1, items: channels });
+  });
+
+  it.each([
+    'getLatest',
+    'getChannels',
+  ])('should register the route of %s before the :id route', (name) => {
     const names = Object.getOwnPropertyNames(NotificationController.prototype);
-    expect(names.indexOf('getLatest')).toBeLessThan(names.indexOf('getNotification'));
+    expect(names).toContain(name);
+    expect(names.indexOf(name)).toBeLessThan(names.indexOf('getNotification'));
   });
 });

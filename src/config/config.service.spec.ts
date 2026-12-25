@@ -92,6 +92,21 @@ describe('ConfigService', () => {
       expect(config.accountInitRetries).toBe(3);
     });
 
+    it.each([
+      [undefined, 1000],
+      [null, 1000],
+      ['abc', 1000],
+      [500, 500],
+      [0, 0],
+      [-1, -1],
+    ])('should read channelLookupIntervalMs %s as %d', (value, expected) => {
+      (fs.existsSync as jest.Mock).mockReturnValue(true);
+      (fs.readFileSync as jest.Mock).mockReturnValue('yaml');
+      (yaml.load as jest.Mock).mockReturnValue({ channelLookupIntervalMs: value });
+
+      expect(new ConfigService().getConfig().channelLookupIntervalMs).toBe(expected);
+    });
+
     it('should default msg to empty string per webhook', () => {
       (fs.existsSync as jest.Mock).mockReturnValue(true);
       (fs.readFileSync as jest.Mock).mockReturnValue('yaml');

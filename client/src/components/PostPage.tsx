@@ -1,7 +1,8 @@
 import { Anchor, Avatar, Center, Group, Image, Loader, Progress, Stack, Text } from '@mantine/core';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
-import { fetchNotifications, fetchPost, type Post, type PostAttachment, type PostText } from '../api';
+import { fetchNotifications, fetchPost } from '../api';
+import type { Post, PostAttachment, PostText } from '../interfaces/post.interface';
 import { getDisplayImageUrl, getOriginalImageUrl } from '../utils/image.util';
 import { getYoutubePostUrl, resolveYoutubeUrl } from '../utils/link.util';
 import PageLayout from './PageLayout';

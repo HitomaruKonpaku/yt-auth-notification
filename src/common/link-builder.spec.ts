@@ -1,8 +1,17 @@
-import { buildYtEndpointUrl, buildYtHandleUrl, buildYtVideoThumbnailUrl } from './link-builder';
+import { buildYtEndpointUrl, buildYtHandleUrl, buildYtVideoThumbnailUrl, getEndpointChannelId } from './link-builder';
 
 describe('link-builder', () => {
   it('builds the channel link from a handle', () => {
     expect(buildYtHandleUrl('@tsuna_nekota')).toBe('https://www.youtube.com/@tsuna_nekota');
+  });
+
+  it.each([
+    ['/channel/UCx/membership', 'UCx'],
+    ['/channel/UCx', 'UCx'],
+    ['/watch?v=x', undefined],
+    [undefined, undefined],
+  ])('reads the channel ID of %s', (url, expected) => {
+    expect(getEndpointChannelId(url)).toBe(expected);
   });
 
   it('builds the video thumbnail link', () => {

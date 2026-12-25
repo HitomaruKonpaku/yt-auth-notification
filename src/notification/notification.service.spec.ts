@@ -5,6 +5,7 @@ import { PostRepo } from '../post/post.repo';
 import { SseService } from '../sse/sse.service';
 import { ConfigService } from '../config/config.service';
 import { PostService } from '../post/post.service';
+import { VideoRepo } from '../video/video.repo';
 
 describe('NotificationService', () => {
   let service: NotificationService;
@@ -12,6 +13,7 @@ describe('NotificationService', () => {
   let postRepo: { upsert: jest.Mock };
   let postService: { registerOwner: jest.Mock };
   let sseService: { push: jest.Mock; subject: { next: jest.Mock } };
+  let videoRepo: { findChannelIds: jest.Mock };
 
   const makeRaw = (id: string, text: string, opts?: { videoId?: string; linkedCommentId?: string; browseId?: string; params?: string }) => ({
     notification_id: id,
@@ -35,6 +37,7 @@ describe('NotificationService', () => {
     postRepo = { upsert: jest.fn() };
     postService = { registerOwner: jest.fn() };
     sseService = { push: jest.fn(), subject: { next: jest.fn() } };
+    videoRepo = { findChannelIds: jest.fn().mockResolvedValue(new Map()) };
     const configService = { getConfig: jest.fn().mockReturnValue({}) };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -43,6 +46,7 @@ describe('NotificationService', () => {
         { provide: PostRepo, useValue: postRepo },
         { provide: PostService, useValue: postService },
         { provide: SseService, useValue: sseService },
+        { provide: VideoRepo, useValue: videoRepo },
         { provide: ConfigService, useValue: configService },
       ],
     }).compile();
@@ -104,6 +108,32 @@ describe('NotificationService', () => {
     });
   });
 
+  it('should set the channel of a post', async () => {
+    const raw = [makeRaw('8000', 'Members post', { browseId: 'FEpost_detail', params: FE_POST_PARAMS, videoId: undefined })];
+    await service.processNotifications(raw as any, 'UC123');
+    expect(repo.upsertAll.mock.calls[0][0][0].channel_id).toBe('UCIjdfjcSaEgdjwbgjxC3ZWg');
+  });
+
+  it('should set the channel of a gift membership from its link', async () => {
+    const raw = { ...makeRaw('8001', 'You got a gift membership'), endpoint: { metadata: { url: '/channel/UCx/membership' }, payload: {} } };
+    await service.processNotifications([raw] as any, 'UC123');
+    expect(repo.upsertAll.mock.calls[0][0][0].channel_id).toBe('UCx');
+  });
+
+  it('should set the channel of a saved video, also in the live event', async () => {
+    videoRepo.findChannelIds.mockResolvedValue(new Map([['vid1', 'UC1']]));
+    repo.upsertAll.mockResolvedValue(['1', '2']);
+    await service.processNotifications([makeRaw('1', 'A', { videoId: 'vid1' }), makeRaw('2', 'B', { videoId: 'vid2' })] as any, 'UC123');
+    expect(videoRepo.findChannelIds).toHaveBeenCalledWith(['vid1', 'vid2']);
+    expect(repo.upsertAll.mock.calls[0][0].map((row: any) => row.channel_id)).toEqual(['UC1', undefined]);
+    expect(sseService.push.mock.calls[0][1].item.channel_id).toBe('UC1');
+  });
+
+  it('should leave the channel of an unknown video empty', async () => {
+    await service.processNotifications([makeRaw('1', 'Video')] as any, 'UC123');
+    expect(repo.upsertAll.mock.calls[0][0][0].channel_id).toBeUndefined();
+  });
+
   it('should ignore post upsert errors', async () => {
     postRepo.upsert.mockRejectedValue(new Error('DB error'));
     repo.upsertAll.mockResolvedValue(['9000']);
@@ -123,6 +153,7 @@ describe('NotificationService', () => {
         { provide: PostRepo, useValue: { upsert: jest.fn() } },
         { provide: PostService, useValue: { registerOwner: jest.fn() } },
         { provide: SseService, useValue: { push: jest.fn(), subject: { next: jest.fn() } } },
+        { provide: VideoRepo, useValue: { findChannelIds: jest.fn().mockResolvedValue(new Map()) } },
         { provide: ConfigService, useValue: configWithFetch },
       ],
     }).compile();
@@ -166,9 +197,9 @@ describe('NotificationService', () => {
   it('should delegate getNotifications to repo.findAll', async () => {
     const result = { total: 42, items: [{ id: '1' }] };
     repo.findAll.mockResolvedValue(result);
-    const got = await service.getNotifications(10, 0);
+    const got = await service.getNotifications({ limit: 10, offset: 0, channelId: 'UC1' });
     expect(got).toBe(result);
-    expect(repo.findAll).toHaveBeenCalledWith({ limit: 10, offset: 0, channelId: undefined });
+    expect(repo.findAll).toHaveBeenCalledWith({ limit: 10, offset: 0, channelId: 'UC1' });
   });
 
   it('should push new items to SSE with enriched fields', async () => {
@@ -263,6 +294,7 @@ describe('NotificationService', () => {
           { provide: PostRepo, useValue: { upsert: jest.fn() } },
           { provide: PostService, useValue: { registerOwner: jest.fn() } },
           { provide: SseService, useValue: { push: jest.fn(), subject: { next: jest.fn() } } },
+        { provide: VideoRepo, useValue: { findChannelIds: jest.fn().mockResolvedValue(new Map()) } },
           { provide: ConfigService, useValue: configWithFetch },
         ],
       }).compile();

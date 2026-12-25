@@ -3,6 +3,18 @@ import * as fs from 'fs';
 import * as yaml from 'js-yaml';
 import { AppConfig, DiscordWebhookConfig } from './config.interface';
 
+/**
+ * Reads a number from the config. Keeps 0, which disables some features.
+ *
+ * @param value - value from the file
+ * @param defaultValue - result when the value is missing or not a number
+ * @returns the number
+ */
+const parseNumber = (value: unknown, defaultValue: number): number => {
+  const result = Number(value ?? defaultValue);
+  return Number.isNaN(result) ? defaultValue : result;
+};
+
 @Injectable()
 export class ConfigService {
   private readonly logger = new Logger(ConfigService.name);
@@ -34,6 +46,7 @@ export class ConfigService {
       sseKeepaliveMs: Number(data.sseKeepaliveMs) || 30000,
       accountInitRetries: Number(data.accountInitRetries) || 3,
       healthCheckIntervalMs: Number(data.healthCheckIntervalMs) || 1800000,
+      channelLookupIntervalMs: parseNumber(data.channelLookupIntervalMs, 1000),
       webhooks: {
         discord: discordRaw
           .filter(w => typeof w.url === 'string' && w.url.length > 0)

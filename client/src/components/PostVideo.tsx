@@ -1,8 +1,8 @@
 import { Anchor, Badge, Image, Stack, Text } from '@mantine/core';
 import { IconPlayerPlayFilled } from '@tabler/icons-react';
-import type { PostAttachment } from '../api';
 import { getYoutubeVideoUrl } from '../utils/link.util';
 import { getVideoLabel } from '../utils/video.util';
+import type { PostAttachment } from '../interfaces/post.interface';
 
 interface Props {
   video: PostAttachment;

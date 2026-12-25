@@ -1,10 +1,21 @@
-import { Avatar, Button, Checkbox, Menu, Stack, Text } from '@mantine/core';
+import { Avatar, Button, Checkbox, CloseButton, Group, Menu, Select, Stack, Text } from '@mantine/core';
 import { IconCheck, IconChevronDown, IconList, IconX } from '@tabler/icons-react';
-import { useData } from '../context/DataContext';
+import { useState } from 'react';
+import { readFilter, saveFilter, useData } from '../context/DataContext';
+import type { NotificationChannel, NotificationFilter } from '../interfaces/notification.interface';
+import { addRecentChannelId, getChannelLabel, searchChannels, splitRecentChannels } from '../utils/channel.util';
 
 interface Props {
-  onFilterChange: (channelId: string | null, isPost: boolean | undefined) => void;
+  onFilterChange: (filter: NotificationFilter) => void;
 }
+
+/**
+ * Makes an option of the channel filter.
+ *
+ * @param channel - the channel
+ * @returns the option
+ */
+const getChannelOption = (channel: NotificationChannel) => ({ value: channel.id, label: getChannelLabel(channel) });
 
 /**
  * Gets the state after a click on the post checkbox: all, post only, post exclude, then all again.
@@ -35,13 +46,69 @@ const getPostLabel = (isPost?: boolean): string => {
 /**
  * Content of the filter drawer.
  *
- * @param props - `onFilterChange` gets the new author and post filters
+ * @param props - `onFilterChange` gets all filters after a change
  * @returns the filter controls
  */
 export default function FilterContent({ onFilterChange }: Props) {
-  const { accounts, selectedChannelId, isPost } = useData();
-  const selected = accounts.find((account) => account.id === selectedChannelId);
-  const label = selected?.handle ?? selectedChannelId ?? 'ALL';
+  const { accounts, channels, filter } = useData();
+  const { ownerId, channelId, isPost } = filter;
+  const selected = accounts.find((account) => account.id === ownerId);
+  const label = selected?.handle ?? ownerId ?? 'ALL';
+  const selectedChannel = channels.find((channel) => channel.id === channelId);
+
+  const [recentIds, setRecentIds] = useState(() => readFilter().recentChannels);
+
+  const channelOptions = channels.map(getChannelOption);
+  // A channel from the URL can be missing in the list, but the control must show that the filter is on
+  if (channelId && !selectedChannel) {
+    channelOptions.push({ value: channelId, label: channelId });
+  }
+
+  const changeChannel = (value: string | null) => {
+    if (value) {
+      const ids = addRecentChannelId(recentIds, value);
+      setRecentIds(ids);
+      saveFilter({ recentChannels: ids });
+    }
+    onFilterChange({ ...filter, channelId: value });
+  };
+
+  const clearRecentChannels = () => {
+    setRecentIds([]);
+    saveFilter({ recentChannels: [] });
+  };
+
+  const recentLabel = (
+    <>
+      Recent
+      <CloseButton
+        size={32}
+        iconSize={14}
+        ml="xs"
+        // A larger click zone, without a higher line
+        my={-6}
+        mr={-8}
+        // The label is a flex row with its line as the last item, this puts the button after the line
+        style={{ order: 1 }}
+        aria-label="Clear recent channels"
+        title="Clear recent channels"
+        // Keeps the focus in the search field, so that the list stays open
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={clearRecentChannels}
+      />
+    </>
+  );
+
+  const filterChannels = (search: string, limit: number) => {
+    const { recent, others } = splitRecentChannels(channels, recentIds, limit);
+    if (search.trim() || !recent.length) {
+      return searchChannels(channels, search, limit).map(getChannelOption);
+    }
+    return [
+      { group: recentLabel, items: recent.map(getChannelOption) },
+      { group: 'Most notifications', items: others.map(getChannelOption) },
+    ];
+  };
 
   return (
     <Stack gap="md">
@@ -52,7 +119,7 @@ export default function FilterContent({ onFilterChange }: Props) {
             size="md"
             fullWidth
             justify="space-between"
-            aria-label={`Author: ${label}`}
+            aria-label={`Owner: ${label}`}
             leftSection={selected ? <Avatar src={selected.thumbnail_url} size={22} /> : <IconList size={22} />}
             rightSection={<IconChevronDown size={18} />}
           >
@@ -63,8 +130,8 @@ export default function FilterContent({ onFilterChange }: Props) {
         </Menu.Target>
         <Menu.Dropdown>
           <Menu.Item
-            onClick={() => onFilterChange(null, isPost)}
-            bg={selectedChannelId === null ? 'blue' : undefined}
+            onClick={() => onFilterChange({ ...filter, ownerId: null })}
+            bg={ownerId === null ? 'blue' : undefined}
             leftSection={<IconList size={22} />}
           >
             <Text size="sm" ff="monospace">ALL</Text>
@@ -72,9 +139,9 @@ export default function FilterContent({ onFilterChange }: Props) {
           {accounts.map((account) => (
             <Menu.Item
               key={account.id}
-              onClick={() => onFilterChange(account.id, isPost)}
+              onClick={() => onFilterChange({ ...filter, ownerId: account.id })}
               leftSection={<Avatar src={account.thumbnail_url} size={22} />}
-              bg={selectedChannelId === account.id ? 'blue' : undefined}
+              bg={ownerId === account.id ? 'blue' : undefined}
             >
               <div>
                 <Text size="xs" ff="monospace" fw={500}>{account.handle}</Text>
@@ -85,13 +152,41 @@ export default function FilterContent({ onFilterChange }: Props) {
         </Menu.Dropdown>
       </Menu>
 
+      <Select
+        aria-label="Channel"
+        placeholder="ALL channels"
+        size="md"
+        searchable
+        clearable
+        limit={10}
+        nothingFoundMessage="No channel found"
+        maxDropdownHeight={580}
+        leftSection={selectedChannel && <Avatar src={selectedChannel.thumbnail_url} size={22} />}
+        data={channelOptions}
+        value={channelId}
+        onChange={changeChannel}
+        filter={({ search, limit }) => filterChannels(search, limit)}
+        renderOption={({ option }) => {
+          const channel = channels.find((item) => item.id === option.value);
+          return (
+            <Group gap="sm" wrap="nowrap">
+              <Avatar src={channel?.thumbnail_url} size={22} />
+              <div style={{ minWidth: 0 }}>
+                <Text size="xs" fw={500} truncate>{option.label}</Text>
+                <Text size="xs" ff="monospace" c="dimmed" truncate>{channel?.handle ?? option.value}</Text>
+              </div>
+            </Group>
+          );
+        }}
+      />
+
       <Checkbox
         label={getPostLabel(isPost)}
         checked={isPost === true}
         indeterminate={isPost === false}
         color={isPost === false ? 'red' : 'blue'}
         icon={({ indeterminate, className }) => (indeterminate ? <IconX className={className} /> : <IconCheck className={className} />)}
-        onChange={() => onFilterChange(selectedChannelId, getNextIsPost(isPost))}
+        onChange={() => onFilterChange({ ...filter, isPost: getNextIsPost(isPost) })}
       />
     </Stack>
   );

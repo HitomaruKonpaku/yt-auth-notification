@@ -1,7 +1,8 @@
 import { Anchor, Avatar, Center, Group, Image, Loader, Stack, Table, Text } from '@mantine/core';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
-import { fetchNotification, type NotificationItem } from '../api';
+import { fetchNotification } from '../api';
+import type { NotificationItem } from '../interfaces/notification.interface';
 import { getPostPageUrl, getYoutubeChannelUrl, getYoutubeCommentUrl, getYoutubeThumbnailUrl, getYoutubeVideoUrl } from '../utils/link.util';
 import PageLayout from './PageLayout';
 
@@ -33,7 +34,7 @@ const formatTime = (value: number): string => DateTime.fromMillis(value).toForma
  * @returns the URL, or undefined when the field has no link
  */
 const getFieldUrl = (key: string, value: string, item: NotificationItem): string | undefined => {
-  if (key === 'owner_id') {
+  if (key === 'owner_id' || key === 'channel_id') {
     return getYoutubeChannelUrl(value);
   }
   if (key === 'video_id') {

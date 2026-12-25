@@ -7,6 +7,10 @@ interval: 60
 # Fetch full post content (text + attachments) via Innertube (default: false)
 # fetchPost: true
 
+# Interval in milliseconds between lookups of the channel of a notification (default: 1000)
+# Also runs with polling: false. Set to 0 to disable
+# channelLookupIntervalMs: 1000
+
 webhooks:
   discord:
     - url: https://discord.com/api/webhooks/...

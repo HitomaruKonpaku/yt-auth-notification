@@ -13,6 +13,9 @@ export class NotificationDto {
   @ApiPropertyOptional({ description: 'YouTube channel ID that owns this notification' })
   owner_id?: string;
 
+  @ApiPropertyOptional({ description: 'YouTube channel ID that this notification is about' })
+  channel_id?: string;
+
   @ApiPropertyOptional({ description: 'Related video ID' })
   video_id?: string;
 
@@ -38,4 +41,21 @@ export class NotificationDto {
 export class LatestNotificationDto {
   @ApiProperty({ description: 'Most recent notification, or null if none', type: NotificationDto, nullable: true })
   item: NotificationDto | null;
+}
+
+export class NotificationChannelDto {
+  @ApiProperty({ description: 'YouTube channel ID', example: 'UC...' })
+  id: string;
+
+  @ApiPropertyOptional({ description: 'Channel handle', example: '@channel' })
+  handle?: string;
+
+  @ApiPropertyOptional({ description: 'Channel display name' })
+  name?: string;
+
+  @ApiPropertyOptional({ description: 'Channel avatar thumbnail URL' })
+  thumbnail_url?: string;
+
+  @ApiProperty({ description: 'Number of notifications', example: 42 })
+  count: number;
 }

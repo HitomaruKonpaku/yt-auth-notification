@@ -1,7 +1,4 @@
-export interface VideoOverlay {
-  type: string;
-  text?: string;
-}
+import type { VideoOverlay } from '../interfaces/video.interface';
 
 /**
  * Gets the label for the corner of a video thumbnail.

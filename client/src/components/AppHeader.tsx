@@ -3,6 +3,8 @@ import { IconBell, IconBellFilled, IconBellOff, IconFilter, IconHome, IconRefres
 import { useCallback } from 'react';
 import { useData } from '../context/DataContext';
 import { usePermission } from '../context/PermissionContext';
+import type { NotificationFilter } from '../interfaces/notification.interface';
+import { getChannelLabel } from '../utils/channel.util';
 import FilterContent from './FilterContent';
 import SettingsContent from './SettingsContent';
 
@@ -12,7 +14,7 @@ export type DrawerName = 'settings' | 'filter' | undefined;
 interface Props {
   openDrawer: DrawerName;
   onDrawerChange: (name: DrawerName) => void;
-  onFilterChange: (channelId: string | null, isPost: boolean | undefined) => void;
+  onFilterChange: (filter: NotificationFilter) => void;
   onReload: () => void;
 }
 
@@ -37,7 +39,7 @@ export default function AppHeader(props: Props) {
   } = props;
 
   const { notificationPermission, setNotificationPermission } = usePermission();
-  const { accounts, selectedChannelId, isPost, newNotificationIds, resetNewNotificationIds } = useData();
+  const { accounts, channels, filter, newNotificationIds, resetNewNotificationIds } = useData();
   const newCount = newNotificationIds.size;
 
   const toggleNotif = useCallback(() => {
@@ -56,9 +58,12 @@ export default function AppHeader(props: Props) {
     return 'enable notifications?';
   })();
 
-  const selectedName = accounts.find((account) => account.id === selectedChannelId)?.name ?? selectedChannelId;
+  const { ownerId, channelId, isPost } = filter;
+  const ownerName = accounts.find((account) => account.id === ownerId)?.name ?? ownerId;
+  const channel = channels.find((item) => item.id === channelId);
   const activeFilters = [
-    selectedName,
+    ownerName,
+    channel ? getChannelLabel(channel) : channelId,
     isPost === undefined ? undefined : (isPost ? 'post only' : 'post exclude'),
   ].filter(Boolean).join(', ');
   const filterLabel = activeFilters ? `Filter: ${activeFilters} (Ctrl+/)` : 'Filter (Ctrl+/)';

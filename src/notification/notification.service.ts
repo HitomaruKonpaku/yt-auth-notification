@@ -1,11 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { YTNodes } from 'youtubei.js';
+import { getEndpointChannelId } from '../common/link-builder';
 import { decodePostParams } from '../common/params-parser';
 import { ConfigService } from '../config/config.service';
 import { PostRepo } from '../post/post.repo';
 import { PostService } from '../post/post.service';
 import { SseService } from '../sse/sse.service';
-import type { NotificationLike, RawNotification } from './notification.interface';
+import { VideoRepo } from '../video/video.repo';
+import type { NotificationChannel, NotificationLike, NotificationQuery, RawNotification } from './notification.interface';
 import { NotificationRepo } from './notification.repo';
 import { enrichNotification } from './notification.util';
 
@@ -17,12 +19,22 @@ export class NotificationService {
     private readonly repo: NotificationRepo,
     private readonly postRepo: PostRepo,
     private readonly postService: PostService,
+    private readonly videoRepo: VideoRepo,
     private readonly sseService: SseService,
     private readonly configService: ConfigService,
   ) { }
 
-  async getNotifications(limit: number, offset: number, channelId?: string, postId?: string, isPost?: boolean) {
-    return this.repo.findAll({ limit, offset, channelId, postId, isPost });
+  async getNotifications(query: NotificationQuery) {
+    return this.repo.findAll(query);
+  }
+
+  /**
+   * Lists the channels that have notifications.
+   *
+   * @returns the channels, highest number of notifications first
+   */
+  async getChannels(): Promise<NotificationChannel[]> {
+    return this.repo.findChannels();
   }
 
   /**
@@ -56,7 +68,17 @@ export class NotificationService {
       rows.push(row);
     }
 
+    await this.fillVideoChannels(rows);
     return this.persistRows(rows);
+  }
+
+  private async fillVideoChannels(rows: NotificationLike[]) {
+    const channelIds = await this.videoRepo.findChannelIds(rows.flatMap(row => row.video_id ?? []));
+    for (const row of rows) {
+      if (row.video_id) {
+        row.channel_id ??= channelIds.get(row.video_id);
+      }
+    }
   }
 
   private buildRow(n: RawNotification, ownerId?: string): NotificationLike {
@@ -65,6 +87,7 @@ export class NotificationService {
       created_at: Date.now(),
       sent_at: Math.trunc(Number(n.notification_id) / 1000),
       owner_id: ownerId,
+      channel_id: getEndpointChannelId(n.endpoint?.metadata?.url),
       video_id: n.endpoint?.payload?.videoId,
       post_id: undefined,
       linked_comment_id: n.endpoint?.payload?.linkedCommentId,
@@ -110,6 +133,7 @@ export class NotificationService {
     })}`);
 
     row.post_id = parsed.post_id;
+    row.channel_id = parsed.channel_id;
 
     try {
       await this.postRepo.upsert({

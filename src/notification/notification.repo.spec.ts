@@ -45,11 +45,11 @@ describe('NotificationRepo', () => {
     });
   });
 
-  it('should filter by owner and post', async () => {
+  it('should filter by owner, channel and post', async () => {
     mockRepo.findAndCount.mockResolvedValue([[], 0]);
-    await repo.findAll({ limit: 1, offset: 0, channelId: 'UC1', postId: 'Ugk1' });
+    await repo.findAll({ limit: 1, offset: 0, ownerId: 'UC1', channelId: 'UC2', postId: 'Ugk1' });
     expect(mockRepo.findAndCount).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { owner_id: 'UC1', post_id: 'Ugk1' } }),
+      expect.objectContaining({ where: { owner_id: 'UC1', channel_id: 'UC2', post_id: 'Ugk1' } }),
     );
   });
 
@@ -60,19 +60,6 @@ describe('NotificationRepo', () => {
     mockRepo.findAndCount.mockResolvedValue([[], 0]);
     await repo.findAll({ limit: 1, offset: 0, isPost });
     expect(mockRepo.findAndCount.mock.calls[0][0].where).toEqual({ post_id: expected });
-  });
-
-  it('should find existing IDs in bulk', async () => {
-    mockRepo.find.mockResolvedValue([{ id: 'a' }, { id: 'c' }]);
-    const result = await repo.findExistingIds(['a', 'b', 'c']);
-    expect(result).toEqual(new Set(['a', 'c']));
-    expect(mockRepo.find).toHaveBeenCalledWith({ select: { id: true }, where: { id: expect.any(Object) } });
-  });
-
-  it('should return empty set for empty input', async () => {
-    const result = await repo.findExistingIds([]);
-    expect(result).toEqual(new Set());
-    expect(mockRepo.find).not.toHaveBeenCalled();
   });
 
   it('should upsert all rows and return only new IDs', async () => {

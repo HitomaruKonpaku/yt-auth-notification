@@ -62,6 +62,14 @@ export interface AppConfig {
    */
   healthCheckIntervalMs?: number;
 
+  /**
+   * Interval in milliseconds between lookups of the channel of a notification.
+   * Each lookup is one YouTube request without the login. Also runs when polling is false.
+   * 0 or negative disables.
+   * @default 1000
+   */
+  channelLookupIntervalMs?: number;
+
   webhooks?: {
     discord?: DiscordWebhookConfig[];
   };

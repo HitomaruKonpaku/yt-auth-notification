@@ -38,6 +38,7 @@ export function runMigrations(): void {
 
     const notificationCols = db.pragma('table_info(notification)') as { name: string }[];
     migrateNotificationMessage(db, notificationCols);
+    migrateNotificationChannel(db);
   } finally {
     db.close();
   }
@@ -112,4 +113,74 @@ export function migrateNotificationMessage(db: BetterSqlite3.Database, cols: { n
   if (changed > 0) {
     logger.log(`Migrated: unwrapped ${changed} notification message(s)`);
   }
+}
+
+/**
+ * Adds `notification.channel_id`, and fills it from the data that is already saved.
+ * Video notifications stay empty, the channel lookup gets those from YouTube.
+ *
+ * @param db - open database
+ */
+export function migrateNotificationChannel(db: BetterSqlite3.Database): void {
+  const getColumns = (table: string) => (db.pragma(`table_info(${table})`) as { name: string }[]).map(c => c.name);
+
+  const columns = getColumns('notification');
+  if (columns.length === 0) {
+    return;
+  }
+
+  db.transaction(() => {
+    if (!columns.includes('channel_id')) {
+      db.exec('ALTER TABLE notification ADD COLUMN channel_id text');
+      logger.log('Migrated: added notification.channel_id');
+    }
+
+    const postIds = db.prepare(
+      `UPDATE notification SET post_id = substr(endpoint_url, length('/post/') + 1)
+       WHERE post_id IS NULL
+       AND endpoint_url GLOB '/post/Ugk*'`
+    ).run().changes;
+
+    const giftChannels = db.prepare(
+      `UPDATE notification SET channel_id = substr(endpoint_url, length('/channel/') + 1, instr(endpoint_url, '/membership') - length('/channel/') - 1)
+       WHERE channel_id IS NULL
+       AND endpoint_url GLOB '/channel/UC*/membership'`
+    ).run().changes;
+
+    const postChannels = getColumns('post').length > 0 ? fillPostChannels(db) : 0;
+
+    if (postIds + giftChannels + postChannels > 0) {
+      logger.log(`Migrated: filled ${postIds} notification post_id, ${giftChannels + postChannels} notification channel_id`);
+    }
+  })();
+}
+
+/**
+ * Fills the channel of post notifications: from the saved post, or else from the avatar.
+ * An avatar counts only if the post notifications with this avatar have one channel.
+ *
+ * @param db - open database
+ * @returns the number of changed rows
+ */
+function fillPostChannels(db: BetterSqlite3.Database): number {
+  const fromPost = db.prepare(
+    `UPDATE notification SET channel_id = (SELECT post.channel_id FROM post WHERE post.id = notification.post_id)
+     WHERE channel_id IS NULL
+     AND post_id IN (SELECT id FROM post)`
+  ).run().changes;
+
+  const fromAvatar = db.prepare(
+    `WITH avatar AS (
+       SELECT thumbnail_url, min(channel_id) AS channel_id FROM notification
+       WHERE post_id IS NOT NULL AND channel_id IS NOT NULL AND thumbnail_url IS NOT NULL
+       GROUP BY thumbnail_url
+       HAVING count(DISTINCT channel_id) = 1
+     )
+     UPDATE notification SET channel_id = (SELECT avatar.channel_id FROM avatar WHERE avatar.thumbnail_url = notification.thumbnail_url)
+     WHERE channel_id IS NULL
+     AND post_id IS NOT NULL
+     AND thumbnail_url IN (SELECT thumbnail_url FROM avatar)`
+  ).run().changes;
+
+  return fromPost + fromAvatar;
 }

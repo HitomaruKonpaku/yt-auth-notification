@@ -9,6 +9,7 @@ Log.setLevel(Log.Level.NONE);
 export class YTProvider {
   private readonly logger = new Logger(YTProvider.name);
   private readonly yts = new Map<string, Innertube>();
+  private anonymousYt?: Innertube;
 
   constructor(private readonly cookieService: CookieService) {
     this.cookieService.on('changed', () => {
@@ -46,5 +47,20 @@ export class YTProvider {
     this.yts.set(channelId, yt);
     this.logger.log(`initYt: session created for channel ${channelId}${pageId ? ' (inactive)' : ' (active)'}`);
     return yt;
+  }
+
+  /**
+   * Gets the session without the login, for public data. It cannot play videos.
+   *
+   * @returns the session, always the same one
+   */
+  async initAnonymousYt(): Promise<Innertube> {
+    this.anonymousYt ??= await Innertube.create({ retrieve_player: false });
+    return this.anonymousYt;
+  }
+
+  /** Drops the session without login, so that the next lookup makes a new one. */
+  resetAnonymousYt(): void {
+    this.anonymousYt = undefined;
   }
 }

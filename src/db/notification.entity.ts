@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 @Entity('notification')
 export class Notification {
@@ -16,6 +16,10 @@ export class Notification {
 
   @Column('text', { nullable: true })
   owner_id?: string;
+
+  @Index()
+  @Column('text', { nullable: true })
+  channel_id?: string;
 
   @Column('text', { nullable: true })
   video_id?: string;

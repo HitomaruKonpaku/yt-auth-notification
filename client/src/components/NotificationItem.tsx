@@ -3,9 +3,9 @@ import { useHover } from '@mantine/hooks';
 import { IconClock, IconDotsVertical } from '@tabler/icons-react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
-import type { NotificationItem as NotifItem } from '../api';
 import { useConfig } from '../context/ConfigContext';
 import { useData } from '../context/DataContext';
+import type { NotificationItem as NotifItem } from '../interfaces/notification.interface';
 import { getNotificationPageUrl, getPostPageUrl, getYoutubeThumbnailUrl } from '../utils/link.util';
 
 interface Props {

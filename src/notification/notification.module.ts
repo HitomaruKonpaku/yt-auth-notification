@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SseModule } from '../sse/sse.module';
 import { Notification } from '../db/notification.entity';
+import { NotificationChannelService } from './notification-channel.service';
 import { NotificationRepo } from './notification.repo';
 import { NotificationService } from './notification.service';
 import { NotificationController } from './notification.controller';
@@ -16,6 +17,7 @@ import { NotificationController } from './notification.controller';
   providers: [
     NotificationRepo,
     NotificationService,
+    NotificationChannelService,
   ],
   exports: [
     NotificationRepo,
