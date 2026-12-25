@@ -40,14 +40,17 @@ export class ConfigService {
     this.config = {
       polling: data.polling !== false,
       interval: Number(data.interval) || 60,
-      fetchPost: Boolean(data.fetchPost) || false,
-      postFetchMinAgeMs: Number(data.postFetchMinAgeMs) || 30 * 60 * 1000,
       maxBackoffMs: Number(data.maxBackoffMs) || 30 * 60 * 1000,
       sseKeepaliveMs: Number(data.sseKeepaliveMs) || 30000,
       accountInitRetries: Number(data.accountInitRetries) || 3,
       healthCheckIntervalMs: Number(data.healthCheckIntervalMs) || 1800000,
+
       channelLookupIntervalMs: parseNumber(data.channelLookupIntervalMs, 10000),
       channelLookupBatchSize: parseNumber(data.channelLookupBatchSize, 10),
+
+      fetchPost: Boolean(data.fetchPost) || false,
+      postFetchMinAgeMs: Number(data.postFetchMinAgeMs) || 30 * 60 * 1000,
+
       webhooks: {
         discord: discordRaw
           .filter(w => typeof w.url === 'string' && w.url.length > 0)

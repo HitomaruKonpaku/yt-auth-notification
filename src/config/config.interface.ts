@@ -9,7 +9,8 @@ export interface DiscordWebhookConfig {
   withContent?: boolean;
 }
 
-export interface AppConfig {
+/** Settings of the server, the polling and the sessions. */
+export interface CommonConfig {
   /**
    * Whether to poll YouTube for notifications.
    * When false, the server only serves the API and web UI from the saved data.
@@ -22,19 +23,6 @@ export interface AppConfig {
    * @default 60
    */
   interval?: number;
-
-  /**
-   * Whether to fetch full post content (text + attachments) via Innertube.
-   * @default false
-   */
-  fetchPost?: boolean;
-
-  /**
-   * Minimum age in milliseconds before a post is eligible for re-fetch.
-   * Only applies when fetchPost is enabled.
-   * @default 1800000 (30 minutes)
-   */
-  postFetchMinAgeMs?: number;
 
   /**
    * Maximum exponential backoff cap in milliseconds.
@@ -61,7 +49,10 @@ export interface AppConfig {
    * @default 1800000 (30 minutes)
    */
   healthCheckIntervalMs?: number;
+}
 
+/** Settings of the channel lookup. */
+export interface ChannelConfig {
   /**
    * Wait time in milliseconds between two runs that look up the channel of notifications.
    * Also runs when polling is false.
@@ -76,7 +67,26 @@ export interface AppConfig {
    * @default 10
    */
   channelLookupBatchSize?: number;
+}
 
+/** Settings of the posts. */
+export interface PostConfig {
+  /**
+   * Whether to fetch full post content (text + attachments) via Innertube.
+   * @default false
+   */
+  fetchPost?: boolean;
+
+  /**
+   * Minimum age in milliseconds before a post is eligible for re-fetch.
+   * Only applies when fetchPost is enabled.
+   * @default 1800000 (30 minutes)
+   */
+  postFetchMinAgeMs?: number;
+}
+
+/** All settings. The groups are only in the code, the keys in the YAML file have one level. */
+export interface AppConfig extends CommonConfig, ChannelConfig, PostConfig {
   webhooks?: {
     discord?: DiscordWebhookConfig[];
   };

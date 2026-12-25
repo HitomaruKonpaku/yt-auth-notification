@@ -4,15 +4,19 @@
 # Polling interval in seconds (default: 60)
 interval: 60
 
-# Fetch full post content (text + attachments) via Innertube (default: false)
-# fetchPost: true
-
 # Wait time in milliseconds between two runs that look up the channel of notifications (default: 10000)
 # Also runs with polling: false. Set to 0 to disable
 # channelLookupIntervalMs: 10000
 
 # The most channel lookups in one run, one after another (default: 10)
 # channelLookupBatchSize: 10
+
+# Fetch full post content (text + attachments) via Innertube (default: false)
+# fetchPost: true
+
+# Minimum age in milliseconds before a post is fetched again (default: 1800000, 30 minutes)
+# Only applies with fetchPost: true
+# postFetchMinAgeMs: 1800000
 
 webhooks:
   discord:
