@@ -120,8 +120,24 @@ describe('ConfigService', () => {
     });
 
     it.each([
+      [undefined, 2],
+      [3, 3],
+      [0, 1],
+      [-1, 1],
+      [2.5, 2],
+      ['abc', 2],
+    ])('should read channelLookupConcurrent %s as %d', (value, expected) => {
+      (fs.existsSync as jest.Mock).mockReturnValue(true);
+      (fs.readFileSync as jest.Mock).mockReturnValue('yaml');
+      (yaml.load as jest.Mock).mockReturnValue({ channelLookupConcurrent: value });
+
+      expect(new ConfigService().getConfig().channelLookupConcurrent).toBe(expected);
+    });
+
+    it.each([
       [undefined, 10],
       [3, 3],
+      [0, 1],
     ])('should read channelLookupBatchSize %s as %d', (value, expected) => {
       (fs.existsSync as jest.Mock).mockReturnValue(true);
       (fs.readFileSync as jest.Mock).mockReturnValue('yaml');

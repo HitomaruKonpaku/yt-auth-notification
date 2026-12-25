@@ -8,8 +8,11 @@ interval: 60
 # Also runs with polling: false. Set to 0 to disable
 # channelLookupIntervalMs: 10000
 
-# The most channel lookups in one run, one after another (default: 10)
+# The most channels and videos that one run reads from the database (default: 10)
 # channelLookupBatchSize: 10
+
+# The most lookups at the same time (default: 2)
+# channelLookupConcurrent: 2
 
 # Fetch full post content (text + attachments) via Innertube (default: false)
 # fetchPost: true

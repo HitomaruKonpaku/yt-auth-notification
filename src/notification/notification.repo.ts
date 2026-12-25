@@ -67,38 +67,43 @@ export class NotificationRepo {
   }
 
   /**
-   * Finds a channel that has notifications, but is not in the `channel` table.
+   * Finds channels that have notifications, but are not in the `channel` table.
    *
    * @param skippedIds - channel IDs to ignore
-   * @returns the channel ID, or undefined when all channels are saved
+   * @param limit - the most channels to return
+   * @returns the channel IDs, each one time
    */
-  async findUnknownChannelId(skippedIds: string[]): Promise<string | undefined> {
-    const row = await this.repo.createQueryBuilder('notification')
+  async findUnknownChannelIds(skippedIds: string[], limit: number): Promise<string[]> {
+    const rows = await this.repo.createQueryBuilder('notification')
       .leftJoin(Channel, 'channel', 'channel.id = notification.channel_id')
       .select('notification.channel_id', 'id')
       .where({ channel_id: And(Not(IsNull()), Not(In(skippedIds))) })
       .andWhere('channel.id IS NULL')
-      .limit(1)
-      .getRawOne();
-    return row?.id;
+      .groupBy('notification.channel_id')
+      .limit(limit)
+      .getRawMany();
+    return rows.map((row) => row.id);
   }
 
   /**
-   * Finds the newest video that is not in the `video` table, or whose notification has no channel.
+   * Finds the videos that are not in the `video` table, or whose channel is missing on a notification. The newest come first.
+   * A video that is saved without a channel is deleted or private, so it is not in the result.
    *
    * @param skippedIds - video IDs to ignore
-   * @returns the video ID, or undefined when there is none
+   * @param limit - the most videos to return
+   * @returns the video IDs, each one time
    */
-  async findVideoIdToLookup(skippedIds: string[]): Promise<string | undefined> {
-    const row = await this.repo.createQueryBuilder('notification')
+  async findVideoIdsToLookup(skippedIds: string[], limit: number): Promise<string[]> {
+    const rows = await this.repo.createQueryBuilder('notification')
       .leftJoin(Video, 'video', 'video.id = notification.video_id')
       .select('notification.video_id', 'id')
       .where({ video_id: And(Not(IsNull()), Not(In(skippedIds))) })
-      .andWhere('(video.id IS NULL OR notification.channel_id IS NULL)')
-      .orderBy('notification.sent_at', 'DESC')
-      .limit(1)
-      .getRawOne();
-    return row?.id;
+      .andWhere('(video.id IS NULL OR (notification.channel_id IS NULL AND video.channel_id IS NOT NULL))')
+      .groupBy('notification.video_id')
+      .orderBy('MAX(notification.sent_at)', 'DESC')
+      .limit(limit)
+      .getRawMany();
+    return rows.map((row) => row.id);
   }
 
   /**

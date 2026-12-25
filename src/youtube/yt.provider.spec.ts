@@ -29,4 +29,30 @@ describe('YTProvider', () => {
 
     expect(create).toHaveBeenCalledTimes(2);
   });
+
+  describe('when the session is not ready', () => {
+    let create: jest.SpyInstance;
+    let provider: YTProvider;
+
+    beforeEach(() => {
+      const cookieService = Object.assign(new EventEmitter(), { getCookieString: jest.fn() });
+      provider = new YTProvider(cookieService as unknown as CookieService);
+      create = jest.spyOn(Innertube, 'create').mockClear();
+    });
+
+    it('shares the session between calls at the same time', async () => {
+      const [first, second] = await Promise.all([
+        provider.initAnonymousYt(),
+        provider.initAnonymousYt(),
+      ]);
+      expect(second).toBe(first);
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it('tries again after the session could not be created', async () => {
+      create.mockRejectedValueOnce(new Error('offline'));
+      await expect(provider.initAnonymousYt()).rejects.toThrow('offline');
+      await expect(provider.initAnonymousYt()).resolves.toBeDefined();
+    });
+  });
 });

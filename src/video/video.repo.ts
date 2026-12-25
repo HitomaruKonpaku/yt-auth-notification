@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import { Video } from '../db/video.entity';
 
 @Injectable()
@@ -24,11 +24,11 @@ export class VideoRepo {
    * Finds the channels of saved videos.
    *
    * @param ids - video IDs
-   * @returns the channel ID of each video that is saved
+   * @returns the channel ID of each video that is saved with a channel
    */
   async findChannelIds(ids: string[]): Promise<Map<string, string>> {
-    const rows = await this.repo.find({ select: { id: true, channel_id: true }, where: { id: In(ids) } });
-    return new Map(rows.map(row => [row.id, row.channel_id]));
+    const rows = await this.repo.find({ select: { id: true, channel_id: true }, where: { id: In(ids), channel_id: Not(IsNull()) } });
+    return new Map(rows.map(row => [row.id, row.channel_id!]));
   }
 
   /**

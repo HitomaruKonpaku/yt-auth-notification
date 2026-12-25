@@ -9,7 +9,8 @@ Log.setLevel(Log.Level.NONE);
 export class YTProvider {
   private readonly logger = new Logger(YTProvider.name);
   private readonly yts = new Map<string, Innertube>();
-  private anonymousYt?: Innertube;
+  /** Saved while it is created, so that calls at the same time share it. */
+  private anonymousYt?: Promise<Innertube>;
 
   constructor(private readonly cookieService: CookieService) {
     this.cookieService.on('changed', () => {
@@ -55,7 +56,10 @@ export class YTProvider {
    * @returns the session, always the same one
    */
   async initAnonymousYt(): Promise<Innertube> {
-    this.anonymousYt ??= await Innertube.create({ retrieve_player: false });
+    this.anonymousYt ??= Innertube.create({ retrieve_player: false }).catch((err) => {
+      this.resetAnonymousYt();
+      throw err;
+    });
     return this.anonymousYt;
   }
 

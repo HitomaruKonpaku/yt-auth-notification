@@ -29,7 +29,8 @@ describe('VideoRepo', () => {
   it('gives the channels of the saved videos only', async () => {
     await repo.insert({ id: 'a', channel_id: 'UC1' });
     await repo.insert({ id: 'b', channel_id: 'UC2' });
-    expect(await repo.findChannelIds(['a', 'x'])).toEqual(new Map([['a', 'UC1']]));
+    await repo.insert({ id: 'gone' });
+    expect(await repo.findChannelIds(['a', 'gone', 'x'])).toEqual(new Map([['a', 'UC1']]));
     expect(await repo.findChannelIds([])).toEqual(new Map());
   });
 });

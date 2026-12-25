@@ -11,8 +11,9 @@ export class Video {
   @Column('integer', { nullable: true })
   updated_at?: number;
 
-  @Column('text')
-  channel_id: string;
+  /** Empty when the video is deleted or private. Such a video is not looked up again. */
+  @Column('text', { nullable: true })
+  channel_id?: string;
 
   @Column('integer', { nullable: true })
   fetched_at?: number;

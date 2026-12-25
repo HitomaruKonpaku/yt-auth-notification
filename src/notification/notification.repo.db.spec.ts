@@ -70,21 +70,42 @@ describe('NotificationRepo with a database', () => {
     await save({ id: 'a', channel_id: 'UC1' });
     await save({ id: 'b', channel_id: 'UC2' });
     await save({ id: 'c' });
-    expect(await repo.findUnknownChannelId([])).toBe('UC2');
-    expect(await repo.findUnknownChannelId(['UC2'])).toBeUndefined();
+    expect(await repo.findUnknownChannelIds([], 10)).toEqual(['UC2']);
+    expect(await repo.findUnknownChannelIds(['UC2'], 10)).toEqual([]);
   });
 
-  it('finds the newest video that is not saved or has no channel, without the skipped ones', async () => {
+  it('finds the videos that are not saved or have no channel, the newest first, without the skipped ones', async () => {
     await dataSource.getRepository(Video).save([{ id: 'done', channel_id: 'UC1' }, { id: 'old', channel_id: 'UC1' }]);
     await save({ id: 'a', sent_at: 1, video_id: 'old' });
     await save({ id: 'b', sent_at: 2, video_id: 'new' });
     await save({ id: 'c', sent_at: 3, video_id: 'done', channel_id: 'UC1' });
     await save({ id: 'd', sent_at: 4 });
     await save({ id: 'e', sent_at: 0, video_id: 'notSaved', channel_id: 'UC1' });
-    expect(await repo.findVideoIdToLookup([])).toBe('new');
-    expect(await repo.findVideoIdToLookup(['new'])).toBe('old');
-    expect(await repo.findVideoIdToLookup(['new', 'old'])).toBe('notSaved');
-    expect(await repo.findVideoIdToLookup(['new', 'old', 'notSaved'])).toBeUndefined();
+    expect(await repo.findVideoIdsToLookup([], 10)).toEqual(['new', 'old', 'notSaved']);
+    expect(await repo.findVideoIdsToLookup([], 2)).toEqual(['new', 'old']);
+    expect(await repo.findVideoIdsToLookup(['new'], 10)).toEqual(['old', 'notSaved']);
+    expect(await repo.findVideoIdsToLookup(['new', 'old', 'notSaved'], 10)).toEqual([]);
+  });
+
+  it('does not give a saved video without a channel again', async () => {
+    await dataSource.getRepository(Video).save({ id: 'gone' });
+    await save({ id: 'a', video_id: 'gone' });
+    expect(await repo.findVideoIdsToLookup([], 10)).toEqual([]);
+  });
+
+  it('gives each video one time, by its newest notification', async () => {
+    await save({ id: 'a', sent_at: 1, video_id: 'x' });
+    await save({ id: 'b', sent_at: 2, video_id: 'y' });
+    await save({ id: 'c', sent_at: 3, video_id: 'x' });
+    expect(await repo.findVideoIdsToLookup([], 10)).toEqual(['x', 'y']);
+  });
+
+  it('gives each unknown channel one time', async () => {
+    await save({ id: 'a', channel_id: 'UC1' });
+    await save({ id: 'b', channel_id: 'UC1' });
+    await save({ id: 'c', channel_id: 'UC2' });
+    expect((await repo.findUnknownChannelIds([], 10)).sort()).toEqual(['UC1', 'UC2']);
+    expect(await repo.findUnknownChannelIds([], 1)).toHaveLength(1);
   });
 
   it('sets the channel on all rows of a video that have none', async () => {

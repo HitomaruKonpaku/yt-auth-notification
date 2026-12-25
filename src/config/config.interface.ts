@@ -62,11 +62,17 @@ export interface ChannelConfig {
   channelLookupIntervalMs?: number;
 
   /**
-   * The most channel lookups in one run, one after another.
-   * Each lookup is one YouTube request without the login.
+   * The most channels and videos that one run reads from the database. At least 1.
    * @default 10
    */
   channelLookupBatchSize?: number;
+
+  /**
+   * The most lookups at the same time. At least 1.
+   * Each lookup is one YouTube request without the login.
+   * @default 2
+   */
+  channelLookupConcurrent?: number;
 }
 
 /** Settings of the posts. */

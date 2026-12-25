@@ -15,6 +15,17 @@ const parseNumber = (value: unknown, defaultValue: number): number => {
   return Number.isNaN(result) ? defaultValue : result;
 };
 
+/**
+ * Reads a whole number from the config, 1 at least.
+ *
+ * @param value - value from the file
+ * @param defaultValue - result when the value is missing or not a number
+ * @returns the number
+ */
+const parseCount = (value: unknown, defaultValue: number): number => (
+  Math.max(1, Math.trunc(parseNumber(value, defaultValue)))
+);
+
 @Injectable()
 export class ConfigService {
   private readonly logger = new Logger(ConfigService.name);
@@ -46,7 +57,8 @@ export class ConfigService {
       healthCheckIntervalMs: parseNumber(data.healthCheckIntervalMs, 1800000),
 
       channelLookupIntervalMs: parseNumber(data.channelLookupIntervalMs, 10000),
-      channelLookupBatchSize: parseNumber(data.channelLookupBatchSize, 10),
+      channelLookupBatchSize: parseCount(data.channelLookupBatchSize, 10),
+      channelLookupConcurrent: parseCount(data.channelLookupConcurrent, 2),
 
       fetchPost: Boolean(data.fetchPost) || false,
       postFetchMinAgeMs: Number(data.postFetchMinAgeMs) || 30 * 60 * 1000,
