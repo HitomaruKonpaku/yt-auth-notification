@@ -58,7 +58,7 @@ export class ConfigService {
 
       channelLookupIntervalMs: parseNumber(data.channelLookupIntervalMs, 10000),
       channelLookupBatchSize: parseCount(data.channelLookupBatchSize, 10),
-      channelLookupConcurrent: parseCount(data.channelLookupConcurrent, 2),
+      channelLookupConcurrent: parseCount(data.channelLookupConcurrent, 1),
 
       fetchPost: Boolean(data.fetchPost) || false,
       postFetchMinAgeMs: Number(data.postFetchMinAgeMs) || 30 * 60 * 1000,

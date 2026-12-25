@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import Bottleneck from 'bottleneck';
 import { ChannelService } from '../channel/channel.service';
+import { parseWatchPage, WatchPageVideo } from '../common/watch-page-parser';
 import { ConfigService } from '../config/config.service';
 import type { Video } from '../db/video.entity';
 import { VideoRepo } from '../video/video.repo';
@@ -136,7 +137,13 @@ export class NotificationChannelService implements OnApplicationBootstrap, OnMod
   private async lookupVideo(videoId: string): Promise<void> {
     // Skipped until it succeeds, so that a bad video cannot block the others
     this.skippedVideoIds.add(videoId);
-    const { channel_id: channelId } = await this.videoRepo.findById(videoId) ?? await this.fetchVideo(videoId);
+    const video = await this.videoRepo.findById(videoId) ?? await this.fetchVideo(videoId);
+    if (!video) {
+      this.logger.debug(`lookupVideo: no clear answer for ${videoId}, skipped until a restart`);
+      return;
+    }
+
+    const channelId = video.channel_id;
     if (channelId) {
       await this.repo.setVideoChannel(videoId, channelId);
     }
@@ -148,37 +155,41 @@ export class NotificationChannelService implements OnApplicationBootstrap, OnMod
    * Gets a video from YouTube and saves it. A deleted or private video is saved without a channel.
    *
    * @param videoId - video ID
-   * @returns the saved video
+   * @returns the saved video, or undefined when it is not clear if the video is gone
    */
-  private async fetchVideo(videoId: string): Promise<Partial<Video>> {
-    const info = await this.getBasicInfo(videoId);
+  private async fetchVideo(videoId: string): Promise<Partial<Video> | undefined> {
+    const info = await this.getVideoInfo(videoId);
+    if (!info) {
+      return undefined;
+    }
+
     const now = Date.now();
     const video: Partial<Video> = {
       id: videoId,
       created_at: now,
-      channel_id: info?.channel_id,
+      channel_id: info.channel_id,
       fetched_at: now,
-      published_at: Date.parse(info?.publish_date ?? '') || undefined,
-      title: info?.title,
+      published_at: Date.parse(info.publish_date ?? '') || undefined,
+      title: info.title,
     };
     await this.videoRepo.insert(video);
     return video;
   }
 
   /**
-   * Asks YouTube for a video.
+   * Asks YouTube for a video. Uses the watch page when the first answer is not clear, for example when YouTube asks to sign in.
    *
    * @param videoId - video ID
-   * @returns the video data with a channel, or undefined for a deleted or private video
-   * @throws if YouTube blocks the request or if the answer is not clear
+   * @returns the video data, empty for a deleted or private video, or undefined when it is not clear if the video is gone
+   * @throws if YouTube blocks the requests
    */
-  private async getBasicInfo(videoId: string) {
+  private async getVideoInfo(videoId: string): Promise<(WatchPageVideo & { publish_date?: string }) | undefined> {
     const yt = await this.ytProvider.initAnonymousYt();
     let status: { status?: string; reason?: string } | undefined;
     try {
       const { basic_info: info, playability_status: playabilityStatus } = await yt.getBasicInfo(videoId);
       if (info.channel_id) {
-        return info;
+        return info as WatchPageVideo & { publish_date?: string };
       }
       status = playabilityStatus;
     } catch (err) {
@@ -192,9 +203,15 @@ export class NotificationChannelService implements OnApplicationBootstrap, OnMod
     // YouTube also uses the status of a deleted video when it limits the requests
     if (!/try again/i.test(reason) && (status?.status === 'ERROR' || /private/i.test(reason))) {
       this.logger.log(`Video ${videoId} is gone: ${status?.status} ${reason}`);
-      return undefined;
+      return {};
     }
-    this.ytProvider.resetAnonymousYt();
-    throw new Error(`No video data for ${videoId}: ${status?.status} ${reason}`);
+
+    const page = parseWatchPage((await yt.actions.execute('/next', { videoId })).data);
+    if (!page) {
+      this.ytProvider.resetAnonymousYt();
+      throw new Error(`No video data for ${videoId}: ${status?.status} ${reason}`);
+    }
+    // The watch page does not tell why there is no channel, so such a video is not saved as gone
+    return page.channel_id ? page : undefined;
   }
 }

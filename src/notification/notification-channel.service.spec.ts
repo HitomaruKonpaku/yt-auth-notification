@@ -9,7 +9,7 @@ describe('NotificationChannelService', () => {
   let repo: { findUnknownChannelIds: jest.Mock; findVideoIdsToLookup: jest.Mock; setVideoChannel: jest.Mock };
   let videoRepo: { findById: jest.Mock; insert: jest.Mock };
   let channelService: { fetchChannel: jest.Mock };
-  let yt: { getBasicInfo: jest.Mock };
+  let yt: { getBasicInfo: jest.Mock; actions: { execute: jest.Mock } };
   let ytProvider: { initAnonymousYt: jest.Mock; resetAnonymousYt: jest.Mock };
   let config: { channelLookupIntervalMs: number; channelLookupBatchSize: number; channelLookupConcurrent: number; maxBackoffMs: number };
   let service: NotificationChannelService;
@@ -37,7 +37,10 @@ describe('NotificationChannelService', () => {
     };
     videoRepo = { findById: jest.fn().mockResolvedValue(null), insert: jest.fn().mockResolvedValue(undefined) };
     channelService = { fetchChannel: jest.fn().mockResolvedValue({}) };
-    yt = { getBasicInfo: jest.fn().mockResolvedValue({ basic_info: { channel_id: 'UC1' } }) };
+    yt = {
+      getBasicInfo: jest.fn().mockResolvedValue({ basic_info: { channel_id: 'UC1' } }),
+      actions: { execute: jest.fn().mockResolvedValue({ data: {} }) },
+    };
     ytProvider = { initAnonymousYt: jest.fn().mockResolvedValue(yt), resetAnonymousYt: jest.fn() };
     config = { channelLookupIntervalMs: INTERVAL, channelLookupBatchSize: 10, channelLookupConcurrent: 2, maxBackoffMs: 5000 };
     service = new NotificationChannelService(
@@ -181,6 +184,47 @@ describe('NotificationChannelService', () => {
     expect(service['getDelay']()).toBe(4000);
     expect(ytProvider.resetAnonymousYt).toHaveBeenCalledTimes(2);
     expect(videoRepo.insert).not.toHaveBeenCalled();
+  });
+
+  describe('when YouTube asks to sign in', () => {
+    const createPage = (contents: unknown[]) => ({
+      data: { contents: { twoColumnWatchNextResults: { results: { results: { contents } } } } },
+    });
+
+    beforeEach(() => {
+      repo.findVideoIdsToLookup.mockResolvedValueOnce(['vid']);
+      yt.getBasicInfo.mockResolvedValue({
+        basic_info: {},
+        playability_status: { status: 'LOGIN_REQUIRED', reason: 'Sign in to confirm you’re not a bot' },
+      });
+    });
+
+    it('takes the channel from the watch page, without a longer wait', async () => {
+      yt.actions.execute.mockResolvedValueOnce(createPage([
+        { videoPrimaryInfoRenderer: { title: { runs: [{ text: 'Title' }] } } },
+        { videoSecondaryInfoRenderer: { owner: { videoOwnerRenderer: { navigationEndpoint: { browseEndpoint: { browseId: 'UC2' } } } } } },
+      ]));
+      await tick();
+      expect(yt.actions.execute).toHaveBeenCalledWith('/next', { videoId: 'vid' });
+      expect(videoRepo.insert.mock.calls[0][0]).toMatchObject({ id: 'vid', channel_id: 'UC2', title: 'Title' });
+      expect(repo.setVideoChannel).toHaveBeenCalledWith('vid', 'UC2');
+      expect(service['getDelay']()).toBe(INTERVAL);
+    });
+
+    it('skips a video without a channel on the watch page until a restart, and does not save it', async () => {
+      yt.actions.execute.mockResolvedValueOnce(createPage([]));
+      await tick();
+      expect(videoRepo.insert).not.toHaveBeenCalled();
+      expect(service['getDelay']()).toBe(INTERVAL);
+      await tick();
+      expect(repo.findVideoIdsToLookup.mock.calls[1][0]).toEqual(['vid']);
+    });
+  });
+
+  it('does not ask for the watch page when the first answer is clear', async () => {
+    repo.findVideoIdsToLookup.mockResolvedValueOnce(['vid']);
+    await tick();
+    expect(yt.actions.execute).not.toHaveBeenCalled();
   });
 
   it('waits longer after each other error, up to the maximum, and resets after a success', async () => {

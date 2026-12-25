@@ -120,12 +120,12 @@ describe('ConfigService', () => {
     });
 
     it.each([
-      [undefined, 2],
+      [undefined, 1],
       [3, 3],
       [0, 1],
       [-1, 1],
       [2.5, 2],
-      ['abc', 2],
+      ['abc', 1],
     ])('should read channelLookupConcurrent %s as %d', (value, expected) => {
       (fs.existsSync as jest.Mock).mockReturnValue(true);
       (fs.readFileSync as jest.Mock).mockReturnValue('yaml');

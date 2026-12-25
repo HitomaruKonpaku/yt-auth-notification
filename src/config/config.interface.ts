@@ -69,8 +69,8 @@ export interface ChannelConfig {
 
   /**
    * The most lookups at the same time. At least 1.
-   * Each lookup is one YouTube request without the login.
-   * @default 2
+   * Each lookup is one or two YouTube requests without the login.
+   * @default 1
    */
   channelLookupConcurrent?: number;
 }

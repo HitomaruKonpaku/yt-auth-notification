@@ -11,8 +11,8 @@ interval: 60
 # The most channels and videos that one run reads from the database (default: 10)
 # channelLookupBatchSize: 10
 
-# The most lookups at the same time (default: 2)
-# channelLookupConcurrent: 2
+# The most lookups at the same time (default: 1)
+# channelLookupConcurrent: 1
 
 # Fetch full post content (text + attachments) via Innertube (default: false)
 # fetchPost: true
