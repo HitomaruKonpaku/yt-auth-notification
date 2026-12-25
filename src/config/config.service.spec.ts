@@ -108,6 +108,18 @@ describe('ConfigService', () => {
     });
 
     it.each([
+      [undefined, 1800000],
+      [0, 0],
+      [-1, -1],
+    ])('should read healthCheckIntervalMs %s as %d', (value, expected) => {
+      (fs.existsSync as jest.Mock).mockReturnValue(true);
+      (fs.readFileSync as jest.Mock).mockReturnValue('yaml');
+      (yaml.load as jest.Mock).mockReturnValue({ healthCheckIntervalMs: value });
+
+      expect(new ConfigService().getConfig().healthCheckIntervalMs).toBe(expected);
+    });
+
+    it.each([
       [undefined, 10],
       [3, 3],
     ])('should read channelLookupBatchSize %s as %d', (value, expected) => {

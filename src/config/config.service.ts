@@ -43,7 +43,7 @@ export class ConfigService {
       maxBackoffMs: Number(data.maxBackoffMs) || 30 * 60 * 1000,
       sseKeepaliveMs: Number(data.sseKeepaliveMs) || 30000,
       accountInitRetries: Number(data.accountInitRetries) || 3,
-      healthCheckIntervalMs: Number(data.healthCheckIntervalMs) || 1800000,
+      healthCheckIntervalMs: parseNumber(data.healthCheckIntervalMs, 1800000),
 
       channelLookupIntervalMs: parseNumber(data.channelLookupIntervalMs, 10000),
       channelLookupBatchSize: parseNumber(data.channelLookupBatchSize, 10),
