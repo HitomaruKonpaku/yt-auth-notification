@@ -9,6 +9,13 @@ import { NotificationService } from '../notification/notification.service';
 import { PostService } from '../post/post.service';
 import { YTProvider } from '../youtube/yt.provider';
 
+/**
+ * Oldest notification to send to Discord, in milliseconds. YouTube can return an old
+ * notification that it did not return before, and then it counts as new.
+ * @type {number}
+ */
+const RELAY_AGE_MAX_MS = 24 * 60 * 60 * 1000;
+
 @Injectable()
 export class PollingService {
   private readonly logger = new Logger(PollingService.name);
@@ -110,7 +117,7 @@ export class PollingService {
       this.logger.log(`[${channelId}] Total: ${contents.length} notification(s)`);
 
       const newItems = await this.notificationService.processNotifications(contents, channelId);
-      this.broadcastNewItems(newItems);
+      this.broadcastNewItems(newItems, channelId);
     } catch (err) {
       this.logger.error(`[${channelId}] Poll failed`, err);
     }
@@ -133,7 +140,7 @@ export class PollingService {
       this.logger.log(`[${channelId}] Total: ${items.length} notification(s)`);
 
       const newItems = await this.notificationService.processRawNotifications(items, channelId);
-      await this.broadcastNewItems(newItems);
+      await this.broadcastNewItems(newItems, channelId);
     } catch (err) {
       this.logger.error(`[${channelId}] Poll failed`, err);
     }
@@ -209,8 +216,20 @@ export class PollingService {
     return { notifications, continuation: newContinuation };
   }
 
-  private async broadcastNewItems(items: NotificationLike[]) {
-    for (const item of items) {
+  /**
+   * Send the new notifications to Discord, without the old ones
+   * @param items - The new notifications
+   * @param ownerId - The account that got them
+   */
+  private async broadcastNewItems(items: NotificationLike[], ownerId: string) {
+    const oldest = Date.now() - RELAY_AGE_MAX_MS;
+    const recentItems = items.filter(item => item.sent_at >= oldest);
+    const skipped = items.length - recentItems.length;
+    if (skipped > 0) {
+      this.logger.log(`[${ownerId}] Not sent to Discord: ${skipped} notification(s) older than 24 hours`);
+    }
+
+    for (const item of recentItems) {
       await this.discordService.relayNotification(item);
     }
   }
