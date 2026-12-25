@@ -57,7 +57,7 @@ export interface ChannelConfig {
    * Wait time in milliseconds between two runs that look up the channel of notifications.
    * Also runs when polling is false.
    * 0 or negative disables.
-   * @default 10000
+   * @default 60000
    */
   channelLookupIntervalMs?: number;
 

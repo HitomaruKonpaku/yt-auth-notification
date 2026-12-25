@@ -93,9 +93,9 @@ describe('ConfigService', () => {
     });
 
     it.each([
-      [undefined, 10000],
-      [null, 10000],
-      ['abc', 10000],
+      [undefined, 60000],
+      [null, 60000],
+      ['abc', 60000],
       [500, 500],
       [0, 0],
       [-1, -1],

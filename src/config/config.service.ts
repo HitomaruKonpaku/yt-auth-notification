@@ -56,7 +56,7 @@ export class ConfigService {
       accountInitRetries: Number(data.accountInitRetries) || 3,
       healthCheckIntervalMs: parseNumber(data.healthCheckIntervalMs, 1800000),
 
-      channelLookupIntervalMs: parseNumber(data.channelLookupIntervalMs, 10000),
+      channelLookupIntervalMs: parseNumber(data.channelLookupIntervalMs, 60000),
       channelLookupBatchSize: parseCount(data.channelLookupBatchSize, 10),
       channelLookupConcurrent: parseCount(data.channelLookupConcurrent, 1),
 

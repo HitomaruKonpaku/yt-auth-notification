@@ -4,9 +4,9 @@
 # Polling interval in seconds (default: 60)
 interval: 60
 
-# Wait time in milliseconds between two runs that look up the channel of notifications (default: 10000)
+# Wait time in milliseconds between two runs that look up the channel of notifications (default: 60000)
 # Also runs with polling: false. Set to 0 to disable
-# channelLookupIntervalMs: 10000
+# channelLookupIntervalMs: 60000
 
 # The most channels and videos that one run reads from the database (default: 10)
 # channelLookupBatchSize: 10
