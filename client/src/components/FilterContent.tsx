@@ -161,6 +161,8 @@ export default function FilterContent({ onFilterChange }: Props) {
         limit={10}
         nothingFoundMessage="No channel found"
         maxDropdownHeight={580}
+        // The scroll content is a table by default, so a long name makes the list wider than the dropdown
+        scrollAreaProps={{ styles: { content: { display: 'block', minWidth: 0 } } }}
         leftSection={selectedChannel && <Avatar src={selectedChannel.thumbnail_url} size={22} />}
         data={channelOptions}
         value={channelId}
@@ -169,7 +171,7 @@ export default function FilterContent({ onFilterChange }: Props) {
         renderOption={({ option }) => {
           const channel = channels.find((item) => item.id === option.value);
           return (
-            <Group gap="sm" wrap="nowrap">
+            <Group gap="sm" wrap="nowrap" miw={0}>
               <Avatar src={channel?.thumbnail_url} size={22} />
               <div style={{ minWidth: 0 }}>
                 <Text size="xs" fw={500} truncate>{option.label}</Text>
