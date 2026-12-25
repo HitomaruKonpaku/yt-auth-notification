@@ -1,22 +1,17 @@
+import { SOUND_URLS } from '../constants/sound.constant';
 import { readConfig } from '../context/ConfigContext';
 
-/** Sound of a new notification. */
-export const NOTIFICATION_SOUND = '/sfx/se_chat_announce.mp3';
-
-/** Sound of an expired session. */
-export const SESSION_EXPIRED_SOUND = '/sfx/se_common_ng.mp3';
-
 /**
- * Plays a sound, if the sound setting is on.
+ * Plays the sound of an event, if the sound setting is on.
  *
- * @param url - path of the sound file
+ * @param name - the event
  */
-export const playSound = (url: string): void => {
+export const playSound = (name: keyof typeof SOUND_URLS): void => {
   if (!readConfig().useSound) {
     return;
   }
 
-  const audio = new Audio(url);
+  const audio = new Audio(SOUND_URLS[name]);
   audio.onerror = () => console.error('Audio failed to load or decode');
   audio.play().catch((err) => {
     console.error('Audio playback failed:', err);

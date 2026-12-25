@@ -21,7 +21,7 @@ import { setErrorHandler } from './error';
 import type { NotificationFilter, NotificationItem } from './interfaces/notification.interface';
 import type { SessionStatus } from './interfaces/session.interface';
 import { calcLastPageOffset } from './utils/paging.util';
-import { NOTIFICATION_SOUND, playSound, SESSION_EXPIRED_SOUND } from './utils/sound.util';
+import { playSound } from './utils/sound.util';
 import { theme } from './theme';
 
 const DEFAULT_LIMIT = 10;
@@ -170,7 +170,7 @@ export default function App() {
       }
       sessionExpiredNotifRef.current = id;
 
-      playSound(SESSION_EXPIRED_SOUND);
+      playSound('sessionExpired');
       notifications.show({
         id,
         title: t('Error.SessionExpired.Title'),
@@ -216,7 +216,7 @@ export default function App() {
 
       addNewNotificationId(item.id);
 
-      playSound(NOTIFICATION_SOUND);
+      playSound('notification');
 
       if (notificationPermissionRef.current === 'granted') {
         const notif = new Notification(item.message, {
