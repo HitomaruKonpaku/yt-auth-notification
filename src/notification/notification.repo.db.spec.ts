@@ -10,7 +10,10 @@ describe('NotificationRepo with a database', () => {
 
   const save = (row: Partial<Notification>) => dataSource.getRepository(Notification).save({ sent_at: 1, message: '', ...row });
 
-  const getChannelId = async (id: string) => (await repo.findById(id))?.channel_id;
+  const getChannelId = async (id: string) => {
+    const notification = await repo.findById(id);
+    return notification?.channel_id;
+  };
 
   beforeEach(async () => {
     dataSource = await new DataSource({
@@ -61,7 +64,8 @@ describe('NotificationRepo with a database', () => {
     ]);
     expect(newIds).toEqual(['post']);
     expect(await getChannelId('video')).toBe('UC1');
-    expect((await repo.findById('video'))?.message).toBe('new text');
+    const video = await repo.findById('video');
+    expect(video?.message).toBe('new text');
     expect(await getChannelId('post')).toBe('UC2');
   });
 
@@ -104,7 +108,8 @@ describe('NotificationRepo with a database', () => {
     await save({ id: 'a', channel_id: 'UC1' });
     await save({ id: 'b', channel_id: 'UC1' });
     await save({ id: 'c', channel_id: 'UC2' });
-    expect((await repo.findUnknownChannelIds([], 10)).sort()).toEqual(['UC1', 'UC2']);
+    const channelIds = await repo.findUnknownChannelIds([], 10);
+    expect(channelIds.sort()).toEqual(['UC1', 'UC2']);
     expect(await repo.findUnknownChannelIds([], 1)).toHaveLength(1);
   });
 

@@ -137,7 +137,10 @@ export class NotificationChannelService implements OnApplicationBootstrap, OnMod
   private async lookupVideo(videoId: string): Promise<void> {
     // Skipped until it succeeds, so that a bad video cannot block the others
     this.skippedVideoIds.add(videoId);
-    const video = await this.videoRepo.findById(videoId) ?? await this.fetchVideo(videoId);
+    let video: Partial<Video> | null | undefined = await this.videoRepo.findById(videoId);
+    if (!video) {
+      video = await this.fetchVideo(videoId);
+    }
     if (!video) {
       this.logger.debug(`lookupVideo: no clear answer for ${videoId}, skipped until a restart`);
       return;
@@ -206,7 +209,8 @@ export class NotificationChannelService implements OnApplicationBootstrap, OnMod
       return {};
     }
 
-    const page = parseWatchPage((await yt.actions.execute('/next', { videoId })).data);
+    const response = await yt.actions.execute('/next', { videoId });
+    const page = parseWatchPage(response.data);
     if (!page) {
       this.ytProvider.resetAnonymousYt();
       throw new Error(`No video data for ${videoId}: ${status?.status} ${reason}`);
