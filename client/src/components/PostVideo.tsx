@@ -1,7 +1,8 @@
 import { Anchor, Badge, Image, Stack, Text } from '@mantine/core';
 import { IconPlayerPlayFilled } from '@tabler/icons-react';
 import type { PostAttachment } from '../api';
-import { getVideoLabel } from '../video';
+import { getYoutubeVideoUrl } from '../utils/link.util';
+import { getVideoLabel } from '../utils/video.util';
 
 interface Props {
   video: PostAttachment;
@@ -18,7 +19,7 @@ export default function PostVideo({ video }: Props) {
 
   return (
     <Anchor
-      href={`https://www.youtube.com/watch?v=${video.video_id}`}
+      href={getYoutubeVideoUrl(video.video_id!)}
       target="_blank"
       rel="noopener noreferrer"
       c="inherit"

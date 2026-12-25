@@ -1,10 +1,10 @@
-import { ActionIcon, Anchor, Avatar, Center, Container, Group, Image, Loader, MantineProvider, Progress, Stack, Text } from '@mantine/core';
-import { IconExternalLink, IconHome } from '@tabler/icons-react';
+import { Anchor, Avatar, Center, Group, Image, Loader, Progress, Stack, Text } from '@mantine/core';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { fetchNotifications, fetchPost, type Post, type PostAttachment, type PostText } from '../api';
-import { getDisplayImageUrl, getOriginalImageUrl } from '../image';
-import { theme } from '../theme';
+import { getDisplayImageUrl, getOriginalImageUrl } from '../utils/image.util';
+import { getYoutubePostUrl, resolveYoutubeUrl } from '../utils/link.util';
+import PageLayout from './PageLayout';
 import PostCarousel from './PostCarousel';
 import PostVideo from './PostVideo';
 
@@ -12,26 +12,12 @@ interface Props {
   id: string;
 }
 
-const YOUTUBE_URL = 'https://www.youtube.com';
-
-/**
- * Resolves a post link. YouTube saves its own links as relative paths.
- * @returns the absolute URL, or undefined when it is not a web link
- */
-const resolveUrl = (url?: string): string | undefined => {
-  if (!url || !URL.canParse(url, YOUTUBE_URL)) {
-    return undefined;
-  }
-  const resolved = new URL(url, YOUTUBE_URL);
-  return ['http:', 'https:'].includes(resolved.protocol) ? resolved.toString() : undefined;
-};
-
 function PostContent({ content }: { content: PostText }) {
   const runs = content.runs ?? [{ text: content.text ?? '' }];
   return (
     <Text size="sm" dir="auto" ta="justify" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
       {runs.map((run, index) => {
-        const url = resolveUrl(run.endpoint?.metadata?.url);
+        const url = resolveYoutubeUrl(run.endpoint?.metadata?.url);
         if (!url) {
           return <span key={index}>{run.text}</span>;
         }
@@ -139,45 +125,23 @@ export default function PostPage({ id }: Props) {
     );
   })();
 
+  const header = post && (
+    <>
+      <Avatar src={post.channel?.thumbnail_url} radius="md" />
+      <div>
+        <Text size="sm" fw={500} lineClamp={1}>{post.channel?.name ?? post.channel_id}</Text>
+        {publishedAt && (
+          <Text size="xs" ff="monospace">
+            {DateTime.fromMillis(publishedAt).toFormat('yyyy-MM-dd HH:mm:ss')}
+          </Text>
+        )}
+      </div>
+    </>
+  );
+
   return (
-    <MantineProvider defaultColorScheme="dark" theme={theme}>
-      <Container maw={800} p="md">
-        <Stack gap="md">
-          <Group gap="sm" wrap="nowrap">
-            <ActionIcon component="a" href="/" variant="subtle" color="blue" size="lg" title="Home">
-              <IconHome size={22} />
-            </ActionIcon>
-            {post && (
-              <>
-                <Avatar src={post.channel?.thumbnail_url} radius="md" />
-                <div>
-                  <Text size="sm" fw={500} lineClamp={1}>{post.channel?.name ?? post.channel_id}</Text>
-                  {publishedAt && (
-                    <Text size="xs" ff="monospace">
-                      {DateTime.fromMillis(publishedAt).toFormat('yyyy-MM-dd HH:mm:ss')}
-                    </Text>
-                  )}
-                </div>
-              </>
-            )}
-            <ActionIcon
-              component="a"
-              href={`${YOUTUBE_URL}/post/${id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="subtle"
-              color="blue"
-              size="lg"
-              ml="auto"
-              title="Open on YouTube"
-              aria-label="Open on YouTube"
-            >
-              <IconExternalLink size={22} />
-            </ActionIcon>
-          </Group>
-          {body}
-        </Stack>
-      </Container>
-    </MantineProvider>
+    <PageLayout header={header} youtubeUrl={getYoutubePostUrl(id)}>
+      {body}
+    </PageLayout>
   );
 }

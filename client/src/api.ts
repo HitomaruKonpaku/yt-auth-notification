@@ -1,5 +1,5 @@
 import { notifyApiError } from './error';
-import type { VideoOverlay } from './video';
+import type { VideoOverlay } from './utils/video.util';
 
 export interface Account {
   id: string;

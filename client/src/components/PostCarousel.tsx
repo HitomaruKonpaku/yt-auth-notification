@@ -3,7 +3,7 @@ import { Badge, Image, UnstyledButton } from '@mantine/core';
 import { useHotkeys, useReducedMotion, useViewportSize } from '@mantine/hooks';
 import type { EmblaCarouselType } from 'embla-carousel';
 import { useEffect, useRef, useState } from 'react';
-import { getDisplayImageUrl, getOriginalImageUrl } from '../image';
+import { getDisplayImageUrl, getOriginalImageUrl } from '../utils/image.util';
 
 interface Props {
   urls: string[];

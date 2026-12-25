@@ -1,5 +1,5 @@
 import { Group, Pagination, Text } from '@mantine/core';
-import { calcTotalPages } from '../paging';
+import { calcTotalPages } from '../utils/paging.util';
 
 interface Props {
   offset: number;

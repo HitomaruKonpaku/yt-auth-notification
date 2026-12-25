@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import type { NotificationItem as NotifItem } from '../api';
 import { useConfig } from '../context/ConfigContext';
 import { useData } from '../context/DataContext';
+import { getPostPageUrl, getYoutubeThumbnailUrl } from '../utils/link.util';
 
 interface Props {
   item: NotifItem;
@@ -17,7 +18,7 @@ export default function NotificationItem({ item }: Props) {
   const { accounts, newNotificationIds, dismissNewNotificationId } = useData();
   const isNew = newNotificationIds.has(item.id);
   const owner = item.owner_id ? accounts.find((a) => a.id === item.owner_id) : null;
-  const postUrl = item.post_id ? `/post/${item.post_id}` : undefined;
+  const postUrl = item.post_id ? getPostPageUrl(item.post_id) : undefined;
   const url = postUrl && !openOnYoutube ? postUrl : item._url;
   // The menu gives the place that a click on the row does not open
   const menuUrl = openOnYoutube ? postUrl : item._url;
@@ -69,7 +70,7 @@ export default function NotificationItem({ item }: Props) {
       </Stack>
       {item.video_id && (
         <Image
-          src={`https://i.ytimg.com/vi/${item.video_id}/default.jpg`}
+          src={getYoutubeThumbnailUrl(item.video_id)}
           w={96}
           h={48}
           radius="sm"

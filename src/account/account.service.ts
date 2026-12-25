@@ -3,6 +3,7 @@ import type Innertube from 'youtubei.js';
 import { YTNodes } from 'youtubei.js';
 import { ChannelService } from '../channel/channel.service';
 import { extractPageId } from '../channel/channel.util';
+import { buildYtHandleUrl } from '../common/link-builder';
 import { ConfigService } from '../config/config.service';
 import { HealthCheckService } from '../healthcheck/healthcheck.service';
 import { SseService } from '../sse/sse.service';
@@ -101,7 +102,7 @@ export class AccountService {
     const maxRetries = this.configService.getConfig().accountInitRetries!;
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       try {
-        const url = `https://www.youtube.com/${handle}`;
+        const url = buildYtHandleUrl(handle);
         this.logger.debug(`yt.resolveURL(${url})`);
         const resolved = await yt.resolveURL(url);
         const channelId = resolved.payload.browseId as string;

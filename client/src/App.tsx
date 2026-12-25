@@ -16,7 +16,7 @@ import { HotkeyProvider, type HotkeyActions } from './context/HotkeyContext';
 import { useLoading } from './context/LoadingContext';
 import { usePermission } from './context/PermissionContext';
 import { setErrorHandler } from './error';
-import { calcLastPageOffset } from './paging';
+import { calcLastPageOffset } from './utils/paging.util';
 import { theme } from './theme';
 
 const DEFAULT_LIMIT = 10;

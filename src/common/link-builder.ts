@@ -4,6 +4,16 @@ export interface YoutubeLinkParams {
   endpoint_url?: string;
 }
 
+/**
+ * Builds the channel link from a handle.
+ *
+ * @param handle - channel handle, with `@`
+ * @returns the URL
+ */
+export function buildYtHandleUrl(handle: string): string {
+  return `https://www.youtube.com/${handle}`;
+}
+
 export function buildYtVideoThumbnailUrl(videoId: string): string {
   return `https://i.ytimg.com/vi/${videoId}/default.jpg`;
 }

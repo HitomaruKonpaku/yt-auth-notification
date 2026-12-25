@@ -1,4 +1,4 @@
-import { getVideoLabel } from './video';
+import { getVideoLabel } from './video.util';
 
 describe('getVideoLabel', () => {
   it('returns the video length', () => {
