@@ -31,6 +31,16 @@ export class NotificationRepo {
     return { total, items };
   }
 
+  /**
+   * Finds one notification.
+   *
+   * @param id - notification ID
+   * @returns the notification, or null when it is not saved
+   */
+  async findById(id: string): Promise<Notification | null> {
+    return this.repo.findOne({ where: { id } });
+  }
+
   async findExistingIds(ids: string[]): Promise<Set<string>> {
     if (ids.length === 0) {
       return new Set();

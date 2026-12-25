@@ -102,6 +102,29 @@ export async function fetchNotifications(params: {
   }
 }
 
+/**
+ * Gets a saved notification.
+ *
+ * @param id - notification ID
+ * @returns the notification, or null when the server does not have it
+ */
+export async function fetchNotification(id: string): Promise<NotificationItem | null> {
+  const path = `/api/notifications/${encodeURIComponent(id)}`;
+  try {
+    const res = await fetch(path);
+    if (res.status === 404) {
+      return null;
+    }
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return await res.json();
+  } catch (err) {
+    notifyApiError('GET', path, String(err));
+    throw err;
+  }
+}
+
 export async function fetchAccounts(): Promise<AccountsResponse> {
   try {
     const res = await fetch('/api/accounts');

@@ -25,6 +25,16 @@ export class NotificationService {
     return this.repo.findAll({ limit, offset, channelId, postId, isPost });
   }
 
+  /**
+   * Gets one saved notification.
+   *
+   * @param id - notification ID
+   * @returns the notification, or null when it is not saved
+   */
+  async getNotification(id: string) {
+    return this.repo.findById(id);
+  }
+
   async processNotifications(raw: YTNodes.Notification[], ownerId?: string) {
     return this.processItems(raw, ownerId);
   }

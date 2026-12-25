@@ -15,6 +15,7 @@ export class DisplayController {
 
   @Get([
     '/',
+    'notification/:id',
     'post/:id',
   ])
   index(@Res() res: Response) {

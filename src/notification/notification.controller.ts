@@ -1,5 +1,5 @@
-import { Controller, Get, ParseEnumPipe, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, NotFoundException, Param, ParseEnumPipe, Query } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ApiPaginatedResponse } from '../common/dto/api-paginated-response.decorator';
 import type { PaginatedResult } from '../common/pagination';
 import { ParseNumberPipe } from '../common/parse-number.pipe';
@@ -45,5 +45,18 @@ export class NotificationController {
     const result = await this.notificationService.getNotifications(1, 0);
     const item = result.items[0] || null;
     return { item: item ? enrichNotification(item) : null };
+  }
+
+  // Keep this route last: it also matches the path of the routes above
+  @Get(':id')
+  @ApiOperation({ summary: 'Get a notification by ID' })
+  @ApiParam({ name: 'id', description: 'Notification ID' })
+  @ApiOkResponse({ description: 'Notification details', type: NotificationDto })
+  async getNotification(@Param('id') id: string): Promise<NotificationDto> {
+    const item = await this.notificationService.getNotification(id);
+    if (!item) {
+      throw new NotFoundException();
+    }
+    return enrichNotification(item);
   }
 }

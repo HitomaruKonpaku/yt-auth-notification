@@ -25,6 +25,13 @@ describe('NotificationRepo', () => {
     repo = module.get<NotificationRepo>(NotificationRepo);
   });
 
+  it('should find one notification by ID', async () => {
+    const row = { id: '123' };
+    mockRepo.findOne = jest.fn().mockResolvedValue(row);
+    await expect(repo.findById('123')).resolves.toBe(row);
+    expect(mockRepo.findOne).toHaveBeenCalledWith({ where: { id: '123' } });
+  });
+
   it('should find all with total count ordered by sent_at desc', async () => {
     const items = [{ id: '2' }, { id: '1' }];
     mockRepo.findAndCount.mockResolvedValue([items, 2]);

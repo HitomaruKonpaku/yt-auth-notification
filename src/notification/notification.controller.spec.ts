@@ -1,13 +1,14 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotificationController } from './notification.controller';
 import { NotificationService } from './notification.service';
 
 describe('NotificationController', () => {
   let controller: NotificationController;
-  let notificationService: { getNotifications: jest.Mock };
+  let notificationService: { getNotifications: jest.Mock; getNotification: jest.Mock };
 
   beforeEach(async () => {
-    notificationService = { getNotifications: jest.fn() };
+    notificationService = { getNotifications: jest.fn(), getNotification: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [NotificationController],
       providers: [{ provide: NotificationService, useValue: notificationService }],
@@ -53,5 +54,26 @@ describe('NotificationController', () => {
 
     const result = await controller.getLatest();
     expect(result.item).toBeNull();
+  });
+
+  it('GET /api/notifications/:id should return the notification with its link', async () => {
+    notificationService.getNotification.mockResolvedValue({
+      id: '123', sent_at: 1, video_id: 'vid', linked_comment_id: 'lc', message: 'hi',
+    });
+
+    const result = await controller.getNotification('123');
+    expect(notificationService.getNotification).toHaveBeenCalledWith('123');
+    expect(result.id).toBe('123');
+    expect(result._url).toBe('https://youtube.com/watch?v=vid&lc=lc');
+  });
+
+  it('GET /api/notifications/:id should give a 404 for an unknown ID', async () => {
+    notificationService.getNotification.mockResolvedValue(null);
+    await expect(controller.getNotification('nope')).rejects.toThrow(NotFoundException);
+  });
+
+  it('should register the latest route before the :id route', () => {
+    const names = Object.getOwnPropertyNames(NotificationController.prototype);
+    expect(names.indexOf('getLatest')).toBeLessThan(names.indexOf('getNotification'));
   });
 });

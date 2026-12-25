@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import type { NotificationItem as NotifItem } from '../api';
 import { useConfig } from '../context/ConfigContext';
 import { useData } from '../context/DataContext';
-import { getPostPageUrl, getYoutubeThumbnailUrl } from '../utils/link.util';
+import { getNotificationPageUrl, getPostPageUrl, getYoutubeThumbnailUrl } from '../utils/link.util';
 
 interface Props {
   item: NotifItem;
@@ -87,6 +87,9 @@ export default function NotificationItem({ item }: Props) {
         <Menu.Dropdown>
           <Menu.Item onClick={() => { navigator.clipboard.writeText(item.id); }}>
             Copy ID
+          </Menu.Item>
+          <Menu.Item component="a" href={getNotificationPageUrl(item.id)} target="_blank" rel="noopener">
+            View notification
           </Menu.Item>
           {postUrl && menuUrl && (
             <Menu.Item component="a" href={menuUrl} target="_blank" rel="noopener">
