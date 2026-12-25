@@ -17,6 +17,19 @@ export class PostHistoryRepo {
     });
   }
 
+  /**
+   * Find the saved versions of a post, oldest first
+   * @param postId - The post ID
+   * @returns The rows of all keys
+   */
+  async findByPost(postId: string): Promise<Pick<PostHistory, 'key' | 'created_at' | 'value'>[]> {
+    return this.repo.find({
+      select: { key: true, created_at: true, value: true },
+      where: { post_id: postId },
+      order: { created_at: 'ASC' },
+    });
+  }
+
   async insert(data: Partial<PostHistory>): Promise<void> {
     await this.repo.insert(data);
   }

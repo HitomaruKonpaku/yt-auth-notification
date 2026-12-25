@@ -20,6 +20,9 @@ jobs:
 
       - run: npm ci
 
+      # The client tests also run in `npm test`
+      - run: npm ci --prefix client
+
       - name: Create test config
         run: |
           echo 'interval: 60' > config.yaml

@@ -20,6 +20,17 @@ export class FetchPostsResponseDto {
   updated: number;
 }
 
+export class PostHistoryDto {
+  @ApiProperty({ description: 'Changed part of the post (content|attachment)', example: 'content' })
+  key: string;
+
+  @ApiPropertyOptional({ description: 'When the app saw this version (epoch ms)' })
+  created_at?: number;
+
+  @ApiPropertyOptional({ description: 'Value of this version (JSON), empty when the post did not have it' })
+  value?: Record<string, any>;
+}
+
 export class PostDto {
   @ApiProperty({ description: 'Community post ID', example: 'Ugk...' })
   id: string;
@@ -49,8 +60,11 @@ export class PostDto {
   content?: Record<string, any>;
 
   @ApiPropertyOptional({ description: 'Post attachment (JSON)' })
-  attachment?: Record<string, any>;
+  attachment?: Record<string, any> | null;
 
   @ApiPropertyOptional({ description: 'Channel this post belongs to, if known', type: ChannelDto })
   channel?: ChannelDto;
+
+  @ApiProperty({ description: 'Saved versions of the content and attachment, oldest first', type: [PostHistoryDto] })
+  history: PostHistoryDto[];
 }

@@ -31,5 +31,5 @@ export class Post {
   content?: Record<string, any>;
 
   @Column('text', { nullable: true, transformer: jsonTransformer })
-  attachment?: Record<string, any>;
+  attachment?: Record<string, any> | null;
 }

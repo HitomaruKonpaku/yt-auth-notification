@@ -67,7 +67,8 @@ export class PostService {
 
       if (p && isBackstagePost(p)) {
         const content = cleanContent(p.content);
-        const attachment = cleanAttachment(p.attachment);
+        // The database update skips undefined, so a removed attachment must be null
+        const attachment = cleanAttachment(p.attachment) ?? null;
         await this.repo.update(post.id, {
           updated_at: Date.now(),
           fetched_at: Date.now(),
@@ -350,7 +351,10 @@ export class PostService {
       const existing = existingMap.get(item.id);
       const post = item.source === 'yt' ? item.post : undefined;
       const content = post ? cleanContent((post as any).content) : undefined;
-      const attachment = post ? cleanAttachment((post as any).attachment) : undefined;
+      // null clears a removed attachment, undefined keeps the saved one of an orphan
+      const attachment = post
+        ? cleanAttachment((post as any).attachment) ?? null
+        : undefined;
       const type = post ? (post as any).type : undefined;
 
       if (!existing) {
@@ -392,10 +396,9 @@ export class PostService {
         }
       }
 
-      if (content) {
+      // An orphan has no new data. An empty value of a fetched post can be a removed image.
+      if (post) {
         await this.trackHistory(item.id, 'content', content);
-      }
-      if (attachment) {
         await this.trackHistory(item.id, 'attachment', attachment);
       }
     }

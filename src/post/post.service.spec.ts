@@ -93,6 +93,22 @@ describe('PostService', () => {
     }));
   });
 
+  it('should clear the saved attachment when the post has none now', async () => {
+    service.registerOwner('post1', 'UC1');
+    repo.findToFetch.mockResolvedValue([makePost('post1', 'UCAuthor')]);
+    ytProvider.getYt.mockReturnValue({
+      getPost: jest.fn().mockResolvedValue({
+        posts: [
+          { type: 'BackstagePost', content: { text: 'Hello' } },
+        ],
+      }),
+    });
+
+    await service.pollPosts();
+
+    expect(repo.update.mock.calls[0][1].attachment).toBeNull();
+  });
+
   it('should skip post when getYt returns undefined', async () => {
     service.registerOwner('post1', 'UC1');
     repo.findToFetch.mockResolvedValue([makePost('post1', 'UCAuthor')]);
@@ -475,6 +491,76 @@ describe('fetchCommunityPosts', () => {
       key: 'attachment',
       value: video,
     }));
+  });
+
+  it('should clear the saved attachment when the image is removed', async () => {
+    const { attachment, ...ytPost } = makeYtPost('post1', '2 hours ago');
+    accountService.getAccounts.mockReturnValue([{ id: 'UC1', is_selected: true }]);
+    ytProvider.getYt.mockReturnValue({});
+    channelService.fetchChannel.mockResolvedValue({
+      getTabByURL: jest.fn().mockResolvedValue({ posts: [ytPost], has_continuation: false }),
+    });
+    const saved = [
+      { id: 'post1', channel_id: 'UC1', published_at: 200 },
+      { id: 'gone', channel_id: 'UC1', published_at: 100 },
+    ];
+    repo.findAllByChannel.mockResolvedValue(saved);
+    repo.findByIds.mockResolvedValue(saved);
+
+    await service.fetchCommunityPosts('UC1');
+
+    const updates = new Map(repo.update.mock.calls.map(([id, fields]: [string, Record<string, any>]) => [id, fields]));
+    expect(updates.get('post1')!.attachment).toBeNull();
+    // YouTube did not return this post, so its saved attachment stays
+    expect(updates.get('gone')!.attachment).toBeUndefined();
+  });
+
+  it('should save an empty history row when the image is removed', async () => {
+    accountService.getAccounts.mockReturnValue([{ id: 'UC1', is_selected: true }]);
+    ytProvider.getYt.mockReturnValue({});
+    channelService.fetchChannel.mockResolvedValue({
+      getTabByURL: jest.fn().mockResolvedValue({
+        posts: [{ ...makeYtPost('post1', '2 hours ago'), attachment: null }],
+        has_continuation: false,
+      }),
+    });
+    historyRepo.findLatest.mockImplementation(async (_postId: string, key: string) => {
+      return key === 'attachment'
+        ? { value_hash: 'old' }
+        : null;
+    });
+
+    await service.fetchCommunityPosts('UC1');
+
+    expect(historyRepo.insert).toHaveBeenCalledWith(expect.objectContaining({
+      post_id: 'post1',
+      key: 'attachment',
+      value_hash: undefined,
+      value: undefined,
+    }));
+  });
+
+  it('should not save history for a post that YouTube did not return', async () => {
+    accountService.getAccounts.mockReturnValue([{ id: 'UC1', is_selected: true }]);
+    ytProvider.getYt.mockReturnValue({});
+    channelService.fetchChannel.mockResolvedValue({
+      getTabByURL: jest.fn().mockResolvedValue({
+        posts: [makeYtPost('post1', '2 hours ago')],
+        has_continuation: false,
+      }),
+    });
+    const saved = [
+      { id: 'post1', channel_id: 'UC1', published_at: 200 },
+      { id: 'gone', channel_id: 'UC1', published_at: 100 },
+    ];
+    repo.findAllByChannel.mockResolvedValue(saved);
+    repo.findByIds.mockResolvedValue(saved);
+
+    await service.fetchCommunityPosts('UC1');
+
+    const postIds = historyRepo.insert.mock.calls.map(([row]) => row.post_id);
+    expect(postIds).toContain('post1');
+    expect(postIds).not.toContain('gone');
   });
 
   it('should save the post text with clean links', async () => {

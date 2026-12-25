@@ -5,8 +5,10 @@ import { fetchNotifications, fetchPost } from '../api';
 import type { Post, PostAttachment, PostText } from '../interfaces/post.interface';
 import { getDisplayImageUrl, getOriginalImageUrl } from '../utils/image.util';
 import { getYoutubePostUrl, resolveYoutubeUrl } from '../utils/link.util';
+import { getPostImageUrls } from '../utils/post.util';
 import PageLayout from './PageLayout';
 import PostCarousel from './PostCarousel';
+import PostChanges from './PostChanges';
 import PostVideo from './PostVideo';
 
 interface Props {
@@ -44,12 +46,8 @@ function PostImage({ src }: { src?: string }) {
 }
 
 function PostAttachmentView({ attachment }: { attachment: PostAttachment }) {
-  if (attachment.type === 'BackstageImage') {
-    return <PostImage src={attachment.image?.[0]?.url} />;
-  }
-
-  if (attachment.type === 'PostMultiImage') {
-    const urls = (attachment.images ?? []).flatMap((image) => image.image?.[0]?.url ?? []);
+  if (attachment.type === 'BackstageImage' || attachment.type === 'PostMultiImage') {
+    const urls = getPostImageUrls(attachment);
     return urls.length > 1 ? <PostCarousel urls={urls} /> : <PostImage src={urls[0]} />;
   }
 
@@ -122,6 +120,7 @@ export default function PostPage({ id }: Props) {
         {post.type === 'SharedPost' && (
           <Text size="sm" c="dimmed">This post shares a different post, which is not saved.</Text>
         )}
+        <PostChanges history={post.history ?? []} />
       </Stack>
     );
   })();

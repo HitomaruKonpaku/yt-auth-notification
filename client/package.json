@@ -12,6 +12,7 @@
     "@mantine/hooks": "^9.3.2",
     "@mantine/notifications": "^9.3.2",
     "@tabler/icons-react": "^3.44.0",
+    "diff": "^10.0.1",
     "embla-carousel": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
     "luxon": "^3.7.2",

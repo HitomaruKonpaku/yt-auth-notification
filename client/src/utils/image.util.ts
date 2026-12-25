@@ -22,3 +22,11 @@ export const getDisplayImageUrl = (url: string): string => setImageOptions(url, 
  * @returns the original URL
  */
 export const getOriginalImageUrl = (url: string): string => setImageOptions(url, 's0');
+
+/**
+ * Gets the part of an image URL that identifies the picture. The size options can change between requests.
+ *
+ * @param url - the saved URL
+ * @returns the URL without the size options
+ */
+export const getImageId = (url: string): string => url.split('=')[0];

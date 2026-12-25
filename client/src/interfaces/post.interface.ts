@@ -29,6 +29,27 @@ export interface PostAttachment extends PostImage {
   total_votes?: PostText;
 }
 
+/** One saved version of the text or the attachment */
+export interface PostHistory {
+  key: string;
+  created_at?: number;
+  value?: PostText | PostAttachment | null;
+}
+
+export interface PostTextPart {
+  value: string;
+  added: boolean;
+  removed: boolean;
+}
+
+export interface PostEdit {
+  /** When the app saw the edit, not when the author made it */
+  seen_at: number;
+  text?: PostTextPart[];
+  addedImages: string[];
+  removedImages: string[];
+}
+
 export interface Post {
   id: string;
   channel_id: string;
@@ -38,4 +59,5 @@ export interface Post {
   content?: PostText;
   attachment?: PostAttachment;
   channel?: { name?: string; thumbnail_url?: string };
+  history?: PostHistory[];
 }
