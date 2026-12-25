@@ -9,6 +9,7 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8080',
       '/sse': 'http://localhost:8080',
+      '/locales': 'http://localhost:8080',
     },
   },
   build: {

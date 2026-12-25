@@ -1,6 +1,7 @@
 import { Avatar, Button, Checkbox, CloseButton, Group, Menu, Select, Stack, Text } from '@mantine/core';
 import { IconCheck, IconChevronDown, IconList, IconX } from '@tabler/icons-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { readFilter, saveFilter, useData } from '../context/DataContext';
 import type { NotificationChannel, NotificationFilter } from '../interfaces/notification.interface';
 import { addRecentChannelId, getChannelLabel, searchChannels, splitRecentChannels } from '../utils/channel.util';
@@ -31,16 +32,16 @@ const getNextIsPost = (isPost?: boolean): boolean | undefined => {
 };
 
 /**
- * Gets the text of a post filter state.
+ * Gets the text key of a post filter state.
  *
  * @param isPost - the state, `undefined` for all
- * @returns the text
+ * @returns the text key
  */
-const getPostLabel = (isPost?: boolean): string => {
+const getPostLabelKey = (isPost?: boolean) => {
   if (isPost === undefined) {
-    return 'All notifications';
+    return 'Filter.Post.All';
   }
-  return isPost ? 'Post only' : 'Post exclude';
+  return isPost ? 'Filter.Post.Only' : 'Filter.Post.Exclude';
 };
 
 /**
@@ -50,10 +51,11 @@ const getPostLabel = (isPost?: boolean): string => {
  * @returns the filter controls
  */
 export default function FilterContent({ onFilterChange }: Props) {
+  const { t } = useTranslation();
   const { accounts, channels, filter } = useData();
   const { ownerId, channelId, isPost } = filter;
   const selected = accounts.find((account) => account.id === ownerId);
-  const label = selected?.handle ?? ownerId ?? 'ALL';
+  const label = selected?.handle ?? ownerId ?? t('Filter.Owner.All');
   const selectedChannel = channels.find((channel) => channel.id === channelId);
 
   const [recentIds, setRecentIds] = useState(() => readFilter().recentChannels);
@@ -80,7 +82,7 @@ export default function FilterContent({ onFilterChange }: Props) {
 
   const recentLabel = (
     <>
-      Recent
+      {t('Filter.Channel.Recent')}
       <CloseButton
         size={32}
         iconSize={14}
@@ -90,8 +92,8 @@ export default function FilterContent({ onFilterChange }: Props) {
         mr={-8}
         // The label is a flex row with its line as the last item, this puts the button after the line
         style={{ order: 1 }}
-        aria-label="Clear recent channels"
-        title="Clear recent channels"
+        aria-label={t('Filter.Channel.ClearRecent')}
+        title={t('Filter.Channel.ClearRecent')}
         // Keeps the focus in the search field, so that the list stays open
         onMouseDown={(event) => event.preventDefault()}
         onClick={clearRecentChannels}
@@ -106,7 +108,7 @@ export default function FilterContent({ onFilterChange }: Props) {
     }
     return [
       { group: recentLabel, items: recent.map(getChannelOption) },
-      { group: 'Most notifications', items: others.map(getChannelOption) },
+      { group: t('Filter.Channel.MostNotifications'), items: others.map(getChannelOption) },
     ];
   };
 
@@ -119,7 +121,7 @@ export default function FilterContent({ onFilterChange }: Props) {
             size="md"
             fullWidth
             justify="space-between"
-            aria-label={`Owner: ${label}`}
+            aria-label={t('Filter.Owner.Label', { name: label })}
             leftSection={selected ? <Avatar src={selected.thumbnail_url} size={22} /> : <IconList size={22} />}
             rightSection={<IconChevronDown size={18} />}
           >
@@ -134,7 +136,7 @@ export default function FilterContent({ onFilterChange }: Props) {
             bg={ownerId === null ? 'blue' : undefined}
             leftSection={<IconList size={22} />}
           >
-            <Text size="sm" ff="monospace">ALL</Text>
+            <Text size="sm" ff="monospace">{t('Filter.Owner.All')}</Text>
           </Menu.Item>
           {accounts.map((account) => (
             <Menu.Item
@@ -153,13 +155,13 @@ export default function FilterContent({ onFilterChange }: Props) {
       </Menu>
 
       <Select
-        aria-label="Channel"
-        placeholder="ALL channels"
+        aria-label={t('Filter.Channel.Label')}
+        placeholder={t('Filter.Channel.All')}
         size="md"
         searchable
         clearable
         limit={10}
-        nothingFoundMessage="No channel found"
+        nothingFoundMessage={t('Filter.Channel.NotFound')}
         maxDropdownHeight={580}
         // The scroll content is a table by default, so a long name makes the list wider than the dropdown
         scrollAreaProps={{ styles: { content: { display: 'block', minWidth: 0 } } }}
@@ -183,7 +185,7 @@ export default function FilterContent({ onFilterChange }: Props) {
       />
 
       <Checkbox
-        label={getPostLabel(isPost)}
+        label={t(getPostLabelKey(isPost))}
         checked={isPost === true}
         indeterminate={isPost === false}
         color={isPost === false ? 'red' : 'blue'}

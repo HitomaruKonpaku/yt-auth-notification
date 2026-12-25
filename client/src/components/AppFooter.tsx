@@ -1,4 +1,5 @@
 import { Group, Pagination, Text } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { calcTotalPages } from '../utils/paging.util';
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function AppFooter({ offset, limit, total, onGoTo }: Props) {
+  const { t } = useTranslation();
   const page = Math.floor(offset / limit) + 1;
   const totalPages = calcTotalPages(total, limit);
   const startItem = total === 0 ? 0 : offset + 1;
@@ -25,13 +27,13 @@ export default function AppFooter({ offset, limit, total, onGoTo }: Props) {
         onChange={goToPage}
       >
         <Group gap="xs">
-          <Pagination.First title="First (Q)" />
-          <Pagination.Previous title="Previous (A)" />
+          <Pagination.First title={t('Footer.FirstPage')} />
+          <Pagination.Previous title={t('Footer.PreviousPage')} />
           <Text size="sm" ff="monospace" mx="xs" style={{ minWidth: 100, textAlign: 'center' }}>
             {startItem}&ndash;{endItem} / {total}
           </Text>
-          <Pagination.Next title="Next (D)" />
-          <Pagination.Last title="Last (E)" />
+          <Pagination.Next title={t('Footer.NextPage')} />
+          <Pagination.Last title={t('Footer.LastPage')} />
         </Group>
       </Pagination.Root>
     </Group>

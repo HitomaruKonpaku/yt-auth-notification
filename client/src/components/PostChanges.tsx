@@ -1,6 +1,7 @@
 import { Accordion, Anchor, Divider, Group, Image, Stack, Text } from '@mantine/core';
 import { DateTime } from 'luxon';
 import { Fragment } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { PostEdit, PostHistory, PostTextPart } from '../interfaces/post.interface';
 import { getDisplayImageUrl, getOriginalImageUrl } from '../utils/image.util';
 import { getPostEdits } from '../utils/post.util';
@@ -25,19 +26,19 @@ function ChangedText({ parts }: { parts: PostTextPart[] }) {
   );
 }
 
-function ChangedImages({ urls, name, color }: { urls: string[]; name: string; color: string }) {
+function ChangedImages({ urls, title, alt, color }: { urls: string[]; title: string; alt: string; color: string }) {
   if (urls.length === 0) {
     return null;
   }
   return (
     <Stack gap={4}>
-      <Text size="xs" c={color}>{name} images</Text>
+      <Text size="xs" c={color}>{title}</Text>
       <Group gap="xs">
         {urls.map((url) => (
           <Anchor key={url} href={getOriginalImageUrl(url)} target="_blank" rel="noopener noreferrer">
             <Image
               src={getDisplayImageUrl(url)}
-              alt={`${name} image`}
+              alt={alt}
               h={120}
               w="auto"
               maw="100%"
@@ -54,17 +55,19 @@ function ChangedImages({ urls, name, color }: { urls: string[]; name: string; co
 }
 
 function Edit({ edit }: { edit: PostEdit }) {
+  const { t } = useTranslation();
   return (
     <Stack gap="xs">
       <Text size="xs" ff="monospace">{DateTime.fromMillis(edit.seen_at).toFormat('yyyy-MM-dd HH:mm:ss')}</Text>
       {edit.text && <ChangedText parts={edit.text} />}
-      <ChangedImages urls={edit.addedImages} name="Added" color="green" />
-      <ChangedImages urls={edit.removedImages} name="Removed" color="red" />
+      <ChangedImages urls={edit.addedImages} title={t('Post.Changes.AddedImages')} alt={t('Post.Changes.AddedImage')} color="green" />
+      <ChangedImages urls={edit.removedImages} title={t('Post.Changes.RemovedImages')} alt={t('Post.Changes.RemovedImage')} color="red" />
     </Stack>
   );
 }
 
 export default function PostChanges({ history }: Props) {
+  const { t } = useTranslation();
   const edits = getPostEdits(history);
   if (edits.length === 0) {
     return null;
@@ -74,7 +77,7 @@ export default function PostChanges({ history }: Props) {
     <Accordion variant="contained">
       <Accordion.Item value="edits">
         <Accordion.Control>
-          <Text size="sm">Edited {edits.length} {edits.length === 1 ? 'time' : 'times'}</Text>
+          <Text size="sm">{t('Post.Changes.Edited', { count: edits.length })}</Text>
         </Accordion.Control>
         <Accordion.Panel>
           <Stack gap="md">

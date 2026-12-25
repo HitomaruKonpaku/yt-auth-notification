@@ -15,9 +15,12 @@
     "diff": "^10.0.1",
     "embla-carousel": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
+    "i18next": "^27.2.17",
+    "i18next-http-backend": "^4.1.3",
     "luxon": "^3.7.2",
     "react": "^19.2.7",
-    "react-dom": "^19.2.7"
+    "react-dom": "^19.2.7",
+    "react-i18next": "^18.0.5"
   },
   "devDependencies": {
     "@types/luxon": "^3.7.1",

@@ -1,3 +1,5 @@
+import i18next from 'i18next';
+
 type ErrorHandler = (key: string, title: string, message: string) => void;
 
 let handler: ErrorHandler | null = null;
@@ -11,5 +13,5 @@ export function notifyApiError(
   path: string,
   message: string,
 ): void {
-  handler?.(`${method}:${path}`, `API Error`, `${method} ${path}: ${message}`);
+  handler?.(`${method}:${path}`, i18next.t('Error.Api'), `${method} ${path}: ${message}`);
 }

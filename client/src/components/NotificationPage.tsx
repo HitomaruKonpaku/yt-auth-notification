@@ -1,6 +1,7 @@
 import { Anchor, Avatar, Center, Group, Image, Loader, Stack, Table, Text } from '@mantine/core';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { fetchNotification } from '../api';
 import type { NotificationItem } from '../interfaces/notification.interface';
 import { getPostPageUrl, getYoutubeChannelUrl, getYoutubeCommentUrl, getYoutubeThumbnailUrl, getYoutubeVideoUrl } from '../utils/link.util';
@@ -83,6 +84,7 @@ function FieldValue({ name, value, item }: { name: string; value: unknown; item:
  * @returns the page
  */
 export default function NotificationPage({ id }: Props) {
+  const { t } = useTranslation();
   const [item, setItem] = useState<NotificationItem | null>();
   const [failed, setFailed] = useState(false);
 
@@ -96,13 +98,21 @@ export default function NotificationPage({ id }: Props) {
 
   const body = (() => {
     if (failed) {
-      return <Text size="sm" c="red">The notification could not be loaded.</Text>;
+      return <Text size="sm" c="red">{t('Notification.LoadFailed')}</Text>;
     }
     if (item === undefined) {
       return <Center py="xl"><Loader /></Center>;
     }
     if (item === null) {
-      return <Text size="sm" c="dimmed">Notification not found: <Text span inherit ff="monospace">{id}</Text></Text>;
+      return (
+        <Text size="sm" c="dimmed">
+          <Trans
+            i18nKey="Notification.NotFound"
+            values={{ id }}
+            components={{ id: <Text span inherit ff="monospace" /> }}
+          />
+        </Text>
+      );
     }
     // Names that start with "_" are made by the server, not saved
     const fields = Object.entries(item).filter(([name]) => !name.startsWith('_'));
@@ -117,7 +127,7 @@ export default function NotificationPage({ id }: Props) {
           {item.video_id && (
             <Image
               src={getYoutubeThumbnailUrl(item.video_id)}
-              alt="Video thumbnail"
+              alt={t('Notification.VideoThumbnail')}
               w={96}
               h={48}
               radius="sm"

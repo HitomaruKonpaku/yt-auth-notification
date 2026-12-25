@@ -1,6 +1,7 @@
 import { ActionIcon, Divider, Drawer, Group, Indicator } from '@mantine/core';
 import { IconBell, IconBellFilled, IconBellOff, IconFilter, IconHome, IconRefresh, IconSettings } from '@tabler/icons-react';
 import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useData } from '../context/DataContext';
 import { usePermission } from '../context/PermissionContext';
 import type { NotificationFilter } from '../interfaces/notification.interface';
@@ -38,6 +39,7 @@ export default function AppHeader(props: Props) {
     onReload,
   } = props;
 
+  const { t } = useTranslation();
   const { notificationPermission, setNotificationPermission } = usePermission();
   const { accounts, channels, filter, newNotificationIds, resetNewNotificationIds } = useData();
   const newCount = newNotificationIds.size;
@@ -52,10 +54,10 @@ export default function AppHeader(props: Props) {
   }, [notificationPermission, setNotificationPermission]);
 
   const notificationLabel = (() => {
-    if (!('Notification' in window)) return 'unsupported';
-    if (notificationPermission === 'granted') return 'granted';
-    if (notificationPermission === 'denied') return 'denied';
-    return 'enable notifications?';
+    if (!('Notification' in window)) return t('Header.Permission.Unsupported');
+    if (notificationPermission === 'granted') return t('Header.Permission.Granted');
+    if (notificationPermission === 'denied') return t('Header.Permission.Denied');
+    return t('Header.Permission.Default');
   })();
 
   const { ownerId, channelId, isPost } = filter;
@@ -64,9 +66,11 @@ export default function AppHeader(props: Props) {
   const activeFilters = [
     ownerName,
     channel ? getChannelLabel(channel) : channelId,
-    isPost === undefined ? undefined : (isPost ? 'post only' : 'post exclude'),
+    isPost === undefined ? undefined : t(isPost ? 'Header.Filter.PostOnly' : 'Header.Filter.PostExclude'),
   ].filter(Boolean).join(', ');
-  const filterLabel = activeFilters ? `Filter: ${activeFilters} (Ctrl+/)` : 'Filter (Ctrl+/)';
+  const filterLabel = activeFilters
+    ? t('Header.Filter.ActiveLabel', { filters: activeFilters })
+    : t('Header.Filter.Label');
 
   const onResetNewCount = useCallback(() => {
     resetNewNotificationIds();
@@ -80,7 +84,7 @@ export default function AppHeader(props: Props) {
         variant="subtle"
         color="blue"
         size="lg"
-        title="Home"
+        title={t('Common.Home')}
       >
         <IconHome size={22} />
       </ActionIcon>
@@ -100,7 +104,7 @@ export default function AppHeader(props: Props) {
         color="blue"
         size="lg"
         onClick={() => onDrawerChange('settings')}
-        title="Settings (Ctrl+,)"
+        title={t('Header.Settings')}
       >
         <IconSettings size={18} />
       </ActionIcon>
@@ -118,7 +122,7 @@ export default function AppHeader(props: Props) {
       <Drawer
         opened={openDrawer === 'settings'}
         onClose={() => onDrawerChange(undefined)}
-        title="Settings"
+        title={t('Settings.Title')}
         position="right"
         size="xs"
       >
@@ -129,7 +133,7 @@ export default function AppHeader(props: Props) {
       <Drawer
         opened={openDrawer === 'filter'}
         onClose={() => onDrawerChange(undefined)}
-        title="Filter"
+        title={t('Filter.Title')}
         size="xs"
       >
         <Divider mb="md" />
@@ -142,7 +146,7 @@ export default function AppHeader(props: Props) {
           color="blue"
           size="lg"
           onClick={onReload}
-          title="Reload (R)"
+          title={t('Header.Reload')}
         >
           <IconRefresh size={18} />
         </ActionIcon>
@@ -157,7 +161,7 @@ export default function AppHeader(props: Props) {
             color="blue"
             size="lg"
             onClick={onResetNewCount}
-            title="New notifications"
+            title={t('Header.NewNotifications')}
           >
             <IconBell size={18} />
           </ActionIcon>

@@ -3,6 +3,7 @@ import { Badge, Image, UnstyledButton } from '@mantine/core';
 import { useHotkeys, useReducedMotion, useViewportSize } from '@mantine/hooks';
 import type { EmblaCarouselType } from 'embla-carousel';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getDisplayImageUrl, getOriginalImageUrl } from '../utils/image.util';
 
 interface Props {
@@ -19,6 +20,7 @@ const MOVE_DURATION = 17;
  * @returns the carousel
  */
 export default function PostCarousel({ urls }: Props) {
+  const { t } = useTranslation();
   const [index, setIndex] = useState(0);
   const { width } = useViewportSize();
   const reducedMotion = useReducedMotion();
@@ -41,7 +43,7 @@ export default function PostCarousel({ urls }: Props) {
   ]);
 
   return (
-    <div className="post-carousel" role="group" aria-label="Post images">
+    <div className="post-carousel" role="group" aria-label={t('Post.Image.Group')}>
       <div className="post-carousel__stage">
         <Carousel
           height="min(60vh, 100vw)"
@@ -50,8 +52,8 @@ export default function PostCarousel({ urls }: Props) {
           emblaOptions={{ loop: true, duration: reducedMotion ? 0 : MOVE_DURATION }}
           getEmblaApi={(embla) => { emblaRef.current = embla; }}
           onSlideChange={setIndex}
-          previousControlProps={{ title: 'Previous image (←)', 'aria-label': 'Previous image' }}
-          nextControlProps={{ title: 'Next image (→)', 'aria-label': 'Next image' }}
+          previousControlProps={{ title: t('Post.Image.PreviousHotkey'), 'aria-label': t('Post.Image.Previous') }}
+          nextControlProps={{ title: t('Post.Image.NextHotkey'), 'aria-label': t('Post.Image.Next') }}
         >
           {urls.map((url, urlIndex) => (
             <Carousel.Slide key={urlIndex}>
@@ -62,7 +64,7 @@ export default function PostCarousel({ urls }: Props) {
                 rel="noopener noreferrer"
                 tabIndex={urlIndex === index ? undefined : -1}
               >
-                <img src={getDisplayImageUrl(url)} alt={`Post image ${urlIndex + 1}`} referrerPolicy="no-referrer" />
+                <img src={getDisplayImageUrl(url)} alt={t('Post.Image.Numbered', { number: urlIndex + 1 })} referrerPolicy="no-referrer" />
               </a>
             </Carousel.Slide>
           ))}
@@ -74,7 +76,7 @@ export default function PostCarousel({ urls }: Props) {
           <UnstyledButton
             key={urlIndex}
             className="post-carousel__thumbnail"
-            aria-label={`Show image ${urlIndex + 1}`}
+            aria-label={t('Post.Image.Show', { number: urlIndex + 1 })}
             aria-current={urlIndex === index}
             onClick={() => emblaRef.current?.scrollTo(urlIndex)}
           >

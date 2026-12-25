@@ -1,6 +1,7 @@
 import { Anchor, Avatar, Center, Group, Image, Loader, Progress, Stack, Text } from '@mantine/core';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { fetchNotifications, fetchPost } from '../api';
 import type { Post, PostAttachment, PostText } from '../interfaces/post.interface';
 import { getDisplayImageUrl, getOriginalImageUrl } from '../utils/image.util';
@@ -35,17 +36,19 @@ function PostContent({ content }: { content: PostText }) {
 }
 
 function PostImage({ src }: { src?: string }) {
+  const { t } = useTranslation();
   if (!src) {
     return null;
   }
   return (
     <Anchor href={getOriginalImageUrl(src)} target="_blank" rel="noopener noreferrer">
-      <Image src={getDisplayImageUrl(src)} alt="Post image" radius="sm" mah="70vh" fit="contain" referrerPolicy="no-referrer" />
+      <Image src={getDisplayImageUrl(src)} alt={t('Post.Image.Single')} radius="sm" mah="70vh" fit="contain" referrerPolicy="no-referrer" />
     </Anchor>
   );
 }
 
 function PostAttachmentView({ attachment }: { attachment: PostAttachment }) {
+  const { t } = useTranslation();
   if (attachment.type === 'BackstageImage' || attachment.type === 'PostMultiImage') {
     const urls = getPostImageUrls(attachment);
     return urls.length > 1 ? <PostCarousel urls={urls} /> : <PostImage src={urls[0]} />;
@@ -72,10 +75,11 @@ function PostAttachmentView({ attachment }: { attachment: PostAttachment }) {
     );
   }
 
-  return <Text size="sm" c="dimmed">This attachment type cannot be shown here: {attachment.type}</Text>;
+  return <Text size="sm" c="dimmed">{t('Post.UnknownAttachment', { type: attachment.type })}</Text>;
 }
 
 export default function PostPage({ id }: Props) {
+  const { t } = useTranslation();
   const [post, setPost] = useState<Post | null>();
   const [message, setMessage] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -100,7 +104,7 @@ export default function PostPage({ id }: Props) {
 
   const body = (() => {
     if (failed) {
-      return <Text size="sm" c="red">The post could not be loaded.</Text>;
+      return <Text size="sm" c="red">{t('Post.LoadFailed')}</Text>;
     }
     if (post === undefined) {
       return <Center py="xl"><Loader /></Center>;
@@ -109,7 +113,7 @@ export default function PostPage({ id }: Props) {
       return (
         <Stack gap="xs">
           {message && <Text size="sm">{message}</Text>}
-          <Text size="sm" c="dimmed">The content of this post is not saved.</Text>
+          <Text size="sm" c="dimmed">{t('Post.ContentNotSaved')}</Text>
         </Stack>
       );
     }
@@ -118,7 +122,7 @@ export default function PostPage({ id }: Props) {
         {post.content && <PostContent content={post.content} />}
         {post.attachment && <PostAttachmentView attachment={post.attachment} />}
         {post.type === 'SharedPost' && (
-          <Text size="sm" c="dimmed">This post shares a different post, which is not saved.</Text>
+          <Text size="sm" c="dimmed">{t('Post.SharedPostNotSaved')}</Text>
         )}
         <PostChanges history={post.history ?? []} />
       </Stack>

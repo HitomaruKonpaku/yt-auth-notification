@@ -1,6 +1,7 @@
 import { AppShell, Container, MantineProvider, Progress } from '@mantine/core';
 import { notifications, Notifications } from '@mantine/notifications';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   fetchAccounts,
   fetchNotificationChannels,
@@ -55,6 +56,7 @@ function writeUrl({ ownerId, channelId, isPost }: NotificationFilter, limit: num
 }
 
 export default function App() {
+  const { t } = useTranslation();
   const { loading, setLoading } = useLoading();
   const { notificationPermission, setNotificationPermission } = usePermission();
   const { limit, setLimit, useSound } = useConfig();
@@ -157,8 +159,8 @@ export default function App() {
     const showSessionExpired = () => {
       if (!sessionExpiredNotifRef.current) {
         sessionExpiredNotifRef.current = notifications.show({
-          title: 'Session Expired',
-          message: 'Cookie has expired — please update cookies.txt',
+          title: t('Error.SessionExpired.Title'),
+          message: t('Error.SessionExpired.Message'),
           color: 'red',
           autoClose: false,
           position: 'top-right',

@@ -1,7 +1,9 @@
 import { Code, Group, Select, Stack, Switch, Text, useMatches } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { useConfig } from '../context/ConfigContext';
 
 export default function SettingsContent() {
+  const { t } = useTranslation();
   const {
     limit, setLimit,
     useSound, toggleSound,
@@ -15,7 +17,7 @@ export default function SettingsContent() {
   return (
     <Stack gap="sm">
       <Group wrap="nowrap" justify="space-between">
-        <Text size="sm">Limit</Text>
+        <Text size="sm">{t('Settings.Limit')}</Text>
         <Select
           data={['5', '10', '20', '50']}
           value={String(limit)}
@@ -28,7 +30,7 @@ export default function SettingsContent() {
       </Group>
 
       <Group wrap="nowrap" justify="space-between">
-        <Text size="sm">Sound</Text>
+        <Text size="sm">{t('Settings.Sound')}</Text>
         <Switch
           checked={useSound}
           size={size}
@@ -37,7 +39,7 @@ export default function SettingsContent() {
       </Group>
 
       <Group wrap="nowrap" justify="space-between">
-        <Text size="sm">Use absolute time</Text>
+        <Text size="sm">{t('Settings.AbsoluteTime')}</Text>
         <Switch
           checked={useAbsoluteTime}
           size={size}
@@ -46,7 +48,7 @@ export default function SettingsContent() {
       </Group>
 
       <Group wrap="nowrap" justify="space-between">
-        <Text size="sm">Show owner profile</Text>
+        <Text size="sm">{t('Settings.OwnerProfile')}</Text>
         <Switch
           checked={showOwnerProfile}
           size={size}
@@ -55,7 +57,7 @@ export default function SettingsContent() {
       </Group>
 
       <Group wrap="nowrap" justify="space-between">
-        <Text size="sm">Open on YouTube</Text>
+        <Text size="sm">{t('Common.OpenOnYoutube')}</Text>
         <Switch
           checked={openOnYoutube}
           size={size}
@@ -64,7 +66,7 @@ export default function SettingsContent() {
       </Group>
 
       <Group wrap="nowrap" justify="space-between">
-        <Text size="sm">Version</Text>
+        <Text size="sm">{t('Settings.Version')}</Text>
         <Code>{window.__VERSION__ || 'dev'}</Code>
       </Group>
     </Stack>

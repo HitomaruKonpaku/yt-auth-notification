@@ -1,6 +1,7 @@
 import { ActionIcon, Container, Group, MantineProvider, Stack } from '@mantine/core';
 import { IconExternalLink, IconHome } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { theme } from '../theme';
 
 interface Props {
@@ -21,12 +22,13 @@ const HEADER_HEIGHT = 38;
  * @returns the page
  */
 export default function PageLayout({ header, youtubeUrl, children }: Props) {
+  const { t } = useTranslation();
   return (
     <MantineProvider defaultColorScheme="dark" theme={theme}>
       <Container maw={800} p="md">
         <Stack gap="md">
           <Group gap="sm" wrap="nowrap" mih={HEADER_HEIGHT}>
-            <ActionIcon component="a" href="/" variant="subtle" color="blue" size="lg" title="Home" aria-label="Home">
+            <ActionIcon component="a" href="/" variant="subtle" color="blue" size="lg" title={t('Common.Home')} aria-label={t('Common.Home')}>
               <IconHome size={22} />
             </ActionIcon>
             {header}
@@ -40,8 +42,8 @@ export default function PageLayout({ header, youtubeUrl, children }: Props) {
                 color="blue"
                 size="lg"
                 ml="auto"
-                title="Open on YouTube"
-                aria-label="Open on YouTube"
+                title={t('Common.OpenOnYoutube')}
+                aria-label={t('Common.OpenOnYoutube')}
               >
                 <IconExternalLink size={22} />
               </ActionIcon>

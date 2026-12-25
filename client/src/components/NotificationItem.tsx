@@ -3,6 +3,7 @@ import { useHover } from '@mantine/hooks';
 import { IconClock, IconDotsVertical } from '@tabler/icons-react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useConfig } from '../context/ConfigContext';
 import { useData } from '../context/DataContext';
 import type { NotificationItem as NotifItem } from '../interfaces/notification.interface';
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default function NotificationItem({ item }: Props) {
+  const { t } = useTranslation();
   const { hovered, ref } = useHover();
   const { useAbsoluteTime, showOwnerProfile, openOnYoutube } = useConfig();
   const { accounts, newNotificationIds, dismissNewNotificationId } = useData();
@@ -25,7 +27,7 @@ export default function NotificationItem({ item }: Props) {
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === 'visible') setTick((t) => t + 1); };
+    const onVisible = () => { if (document.visibilityState === 'visible') setTick((tick) => tick + 1); };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
@@ -86,14 +88,14 @@ export default function NotificationItem({ item }: Props) {
         </Menu.Target>
         <Menu.Dropdown>
           <Menu.Item onClick={() => { navigator.clipboard.writeText(item.id); }}>
-            Copy ID
+            {t('Notification.Menu.CopyId')}
           </Menu.Item>
           <Menu.Item component="a" href={getNotificationPageUrl(item.id)} target="_blank" rel="noopener">
-            View notification
+            {t('Notification.Menu.ViewNotification')}
           </Menu.Item>
           {postUrl && menuUrl && (
             <Menu.Item component="a" href={menuUrl} target="_blank" rel="noopener">
-              {openOnYoutube ? 'View post' : 'Open on YouTube'}
+              {t(openOnYoutube ? 'Notification.Menu.ViewPost' : 'Common.OpenOnYoutube')}
             </Menu.Item>
           )}
         </Menu.Dropdown>

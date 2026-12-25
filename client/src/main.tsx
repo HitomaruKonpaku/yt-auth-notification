@@ -10,6 +10,7 @@ import { ConfigProvider } from './context/ConfigContext';
 import { DataProvider } from './context/DataContext';
 import { LoadingProvider } from './context/LoadingContext';
 import { PermissionProvider } from './context/PermissionContext';
+import { i18nReady } from './i18n';
 
 import App from './App';
 import NotificationPage from './components/NotificationPage';
@@ -35,17 +36,19 @@ const getPage = () => {
 };
 
 if (root) {
-  createRoot(root).render(
-    <StrictMode>
-      <LoadingProvider>
-        <PermissionProvider>
-          <ConfigProvider>
-            <DataProvider>
-              {getPage()}
-            </DataProvider>
-          </ConfigProvider>
-        </PermissionProvider>
-      </LoadingProvider>
-    </StrictMode>,
-  );
+  i18nReady.finally(() => {
+    createRoot(root).render(
+      <StrictMode>
+        <LoadingProvider>
+          <PermissionProvider>
+            <ConfigProvider>
+              <DataProvider>
+                {getPage()}
+              </DataProvider>
+            </ConfigProvider>
+          </PermissionProvider>
+        </LoadingProvider>
+      </StrictMode>,
+    );
+  });
 }
